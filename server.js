@@ -146,6 +146,12 @@ app.post('/api/withdraw', (req, res) => {
     });
 });
 
-app.listen(PORT, () => {
-    console.log(`TETRIBLAST server running on http://localhost:${PORT}`);
-});
+// Export the Express app for Vercel Serverless Functions
+module.exports = app;
+
+// Only start the local listener when running directly (not on Vercel)
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`TETRIBLAST server running on http://localhost:${PORT}`);
+    });
+}
