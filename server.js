@@ -2,16 +2,6 @@
  * ============================================================================
  * TETRIBLAST // Telegram Mini App Backend (server.js)
  * ============================================================================
- * Features:
- * 1. Serves static files (index.html, tonconnect-manifest.json)
- * 2. Validates Telegram WebApp initData (HMAC-SHA256) using BOT_TOKEN
- * 3. Creates real Telegram Stars (XTR) invoices via Bot API createInvoiceLink
- * 4. Validates withdrawal requests (Wallet + 5,000 BLAST + 5 Referrals)
- *
- * Setup:
- *   npm init -y
- *   npm install express cors dotenv
- *   BOT_TOKEN=your_bot_token_here PORT=3000 node server.js
  */
 
 require('dotenv').config();
@@ -24,18 +14,15 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Serve your static frontend files (index.html, tonconnect-manifest.json)
+// Serve static files from the project root
 app.use(express.static(path.join(__dirname)));
 
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const PORT = process.env.PORT || 3000;
 
-// In-memory store for quick testing (swap for Supabase/PostgreSQL in production)
+// In-memory store for quick testing
 const users = new Map();
 
-/**
- * Cryptographically verifies Telegram WebApp initData using BOT_TOKEN
- */
 function verifyTelegramInitData(initData) {
     if (!BOT_TOKEN || !initData) return null;
     try {
@@ -67,15 +54,17 @@ function verifyTelegramInitData(initData) {
     }
 }
 
+// Explicitly serve index.html on root "/" so Vercel never returns 404
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'index.html'));
+});
+
 // Health check
 app.get('/api/health', (req, res) => {
     res.json({ ok: true, botConfigured: Boolean(BOT_TOKEN) });
 });
 
-/**
- * POST /api/create-stars-invoice
- * Creates a real Telegram Stars (XTR) invoice link for +5 Rerolls (10 Stars)
- */
+// POST /api/create-stars-invoice
 app.post('/api/create-stars-invoice', async (req, res) => {
     try {
         if (!BOT_TOKEN) {
@@ -92,7 +81,7 @@ app.post('/api/create-stars-invoice', async (req, res) => {
                 title: 'TETRIBLAST +5 Rerolls',
                 description: 'Instant boost: +5 Free Rerolls for your active game.',
                 payload: `rerolls_5_${Date.now()}`,
-                currency: 'XTR', // Telegram Stars currency code
+                currency: 'XTR',
                 prices: [{ label: '+5 Rerolls', amount: 10 }]
             })
         });
@@ -109,10 +98,7 @@ app.post('/api/create-stars-invoice', async (req, res) => {
     }
 });
 
-/**
- * POST /api/withdraw
- * Enforces: Connected Wallet + Min 5,000 BLAST + Min 5 Referrals
- */
+// POST /api/withdraw
 app.post('/api/withdraw', (req, res) => {
     const { initData, walletAddress, blastBalance, referrals } = req.body || {};
     const verifiedUser = verifyTelegramInitData(initData);
@@ -149,7 +135,6 @@ app.post('/api/withdraw', (req, res) => {
 // Export the Express app for Vercel Serverless Functions
 module.exports = app;
 
-// Only start the local listener when running directly (not on Vercel)
 if (require.main === module) {
     app.listen(PORT, () => {
         console.log(`TETRIBLAST server running on http://localhost:${PORT}`);
