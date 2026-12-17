@@ -1,0 +1,151 @@
+/**
+ * ============================================================================
+ * TETRIBLAST // Telegram Mini App Backend (server.js)
+ * ============================================================================
+ * Features:
+ * 1. Serves static files (index.html, tonconnect-manifest.json)
+ * 2. Validates Telegram WebApp initData (HMAC-SHA256) using BOT_TOKEN
+ * 3. Creates real Telegram Stars (XTR) invoices via Bot API createInvoiceLink
+ * 4. Validates withdrawal requests (Wallet + 5,000 BLAST + 5 Referrals)
+ *
+ * Setup:
+ *   npm init -y
+ *   npm install express cors dotenv
+ *   BOT_TOKEN=your_bot_token_here PORT=3000 node server.js
+ */
+
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const crypto = require('crypto');
+const path = require('path');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// Serve your static frontend files (index.html, tonconnect-manifest.json)
+app.use(express.static(path.join(__dirname)));
+
+const BOT_TOKEN = process.env.BOT_TOKEN || '';
+const PORT = process.env.PORT || 3000;
+
+// In-memory store for quick testing (swap for Supabase/PostgreSQL in production)
+const users = new Map();
+
+/**
+ * Cryptographically verifies Telegram WebApp initData using BOT_TOKEN
+ */
+function verifyTelegramInitData(initData) {
+    if (!BOT_TOKEN || !initData) return null;
+    try {
+        const params = new URLSearchParams(initData);
+        const hash = params.get('hash');
+        params.delete('hash');
+
+        const dataCheckString = Array.from(params.entries())
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([k, v]) => `${k}=${v}`)
+            .join('\n');
+
+        const secretKey = crypto
+            .createHmac('sha256', 'WebAppData')
+            .update(BOT_TOKEN)
+            .digest();
+
+        const computedHash = crypto
+            .createHmac('sha256', secretKey)
+            .update(dataCheckString)
+            .digest('hex');
+
+        if (computedHash !== hash) return null;
+        const userRaw = params.get('user');
+        return userRaw ? JSON.parse(userRaw) : null;
+    } catch (err) {
+        console.error('initData verification failed:', err);
+        return null;
+    }
+}
+
+// Health check
+app.get('/api/health', (req, res) => {
+    res.json({ ok: true, botConfigured: Boolean(BOT_TOKEN) });
+});
+
+/**
+ * POST /api/create-stars-invoice
+ * Creates a real Telegram Stars (XTR) invoice link for +5 Rerolls (10 Stars)
+ */
+app.post('/api/create-stars-invoice', async (req, res) => {
+    try {
+        if (!BOT_TOKEN) {
+            return res.status(500).json({
+                error: 'BOT_TOKEN is not set in environment variables.'
+            });
+        }
+
+        const apiUrl = `https://api.telegram.org/bot${BOT_TOKEN}/createInvoiceLink`;
+        const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title: 'TETRIBLAST +5 Rerolls',
+                description: 'Instant boost: +5 Free Rerolls for your active game.',
+                payload: `rerolls_5_${Date.now()}`,
+                currency: 'XTR', // Telegram Stars currency code
+                prices: [{ label: '+5 Rerolls', amount: 10 }]
+            })
+        });
+
+        const data = await response.json();
+        if (!data.ok) {
+            return res.status(400).json({ error: data.description || 'Failed to create invoice' });
+        }
+
+        return res.json({ invoiceLink: data.result });
+    } catch (err) {
+        console.error('Stars invoice error:', err);
+        return res.status(500).json({ error: 'Server error creating Stars invoice' });
+    }
+});
+
+/**
+ * POST /api/withdraw
+ * Enforces: Connected Wallet + Min 5,000 BLAST + Min 5 Referrals
+ */
+app.post('/api/withdraw', (req, res) => {
+    const { initData, walletAddress, blastBalance, referrals } = req.body || {};
+    const verifiedUser = verifyTelegramInitData(initData);
+
+    const minBlast = 5000;
+    const minRefs = 5;
+
+    if (!walletAddress) {
+        return res.status(400).json({ error: 'Wallet address is required.' });
+    }
+    if ((Number(blastBalance) || 0) < minBlast) {
+        return res.status(400).json({ error: `Minimum ${minBlast} BLAST required.` });
+    }
+    if ((Number(referrals) || 0) < minRefs) {
+        return res.status(400).json({ error: `Minimum ${minRefs} referrals required.` });
+    }
+
+    const userId = verifiedUser ? verifiedUser.id : 'unverified_demo';
+    users.set(userId, {
+        walletAddress,
+        blastBalance,
+        referrals,
+        requestedAt: new Date().toISOString()
+    });
+
+    return res.json({
+        ok: true,
+        message: 'Withdrawal request recorded for review.',
+        userId,
+        walletAddress
+    });
+});
+
+app.listen(PORT, () => {
+    console.log(`TETRIBLAST server running on http://localhost:${PORT}`);
+});
