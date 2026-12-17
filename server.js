@@ -100,20 +100,23 @@ app.post('/api/create-stars-invoice', async (req, res) => {
 
 // POST /api/withdraw
 app.post('/api/withdraw', (req, res) => {
-    const { initData, walletAddress, blastBalance, referrals } = req.body || {};
+    const { initData, walletAddress, blastBalance, referrals, gasFeeUsd } = req.body || {};
     const verifiedUser = verifyTelegramInitData(initData);
 
-    const minBlast = 5000;
+    const minBlast = 100000;
     const minRefs = 5;
 
     if (!walletAddress) {
         return res.status(400).json({ error: 'Wallet address is required.' });
     }
     if ((Number(blastBalance) || 0) < minBlast) {
-        return res.status(400).json({ error: `Minimum ${minBlast} BLAST required.` });
+        return res.status(400).json({ error: `Minimum ${minBlast.toLocaleString()} BLAST required.` });
     }
     if ((Number(referrals) || 0) < minRefs) {
         return res.status(400).json({ error: `Minimum ${minRefs} referrals required.` });
+    }
+    if (Number(gasFeeUsd) < 0.68) {
+        return res.status(400).json({ error: 'A $0.68 gas fee confirmation is required.' });
     }
 
     const userId = verifiedUser ? verifiedUser.id : 'unverified_demo';
@@ -121,6 +124,7 @@ app.post('/api/withdraw', (req, res) => {
         walletAddress,
         blastBalance,
         referrals,
+        gasFeeUsd: 0.68,
         requestedAt: new Date().toISOString()
     });
 
