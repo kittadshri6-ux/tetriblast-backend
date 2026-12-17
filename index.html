@@ -1,0 +1,3332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TETRIBLAST // Telegram Mini App</title>
+    <!-- Official Telegram WebApp SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- TON Connect UI SDK for real Telegram Wallet / Tonkeeper DeFi connection -->
+    <script src="https://unpkg.com/@tonconnect/ui@latest/dist/tonconnect-ui.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        /* Theme Variables */
+        :root {
+            --bg-top: #1c244b;
+            --bg-bottom: #0b0e1c;
+            --panel-bg: rgba(22, 28, 56, 0.8);
+            --panel-border: rgba(130, 160, 255, 0.24);
+            --text-main: #f4f7ff;
+            --text-sub: #8b99c7;
+            --accent-cyan: #00e5ff;
+            --accent-gold: #ffca28;
+            --accent-pink: #ff3d81;
+            --accent-mint: #00e676;
+        }
+
+        body.theme-wood {
+            --bg-top: #5d4037;
+            --bg-bottom: #2c1b12;
+            --panel-bg: rgba(62, 39, 35, 0.85);
+            --panel-border: rgba(215, 175, 130, 0.3);
+            --text-main: #fff8e7;
+            --text-sub: #d7bfa8;
+            --accent-cyan: #ffb74d;
+            --accent-gold: #ffd54f;
+            --accent-pink: #ff8a65;
+            --accent-mint: #aed581;
+        }
+
+        body.theme-candy {
+            --bg-top: #3a1c5c;
+            --bg-bottom: #180b2e;
+            --panel-bg: rgba(66, 32, 102, 0.78);
+            --panel-border: rgba(255, 168, 226, 0.32);
+            --text-main: #fff5fc;
+            --text-sub: #d3b0e8;
+            --accent-cyan: #64ffda;
+            --accent-gold: #ffe57f;
+            --accent-pink: #ff80ab;
+            --accent-mint: #b9f6ca;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 15%, var(--bg-top) 0%, var(--bg-bottom) 78%);
+            color: var(--text-main);
+            font-family: 'Fredoka', sans-serif;
+            touch-action: none;
+            transition: background 0.45s ease;
+        }
+
+        .app-shell {
+            width: 100%;
+            height: 100dvh;
+            max-width: 560px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px 10px;
+            position: relative;
+        }
+
+        /* Top HUD */
+        .top-hud {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            z-index: 5;
+        }
+
+        .brand-wrap {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand-title {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: clamp(1rem, 3.8vw, 1.32rem);
+            letter-spacing: 1.3px;
+            background: linear-gradient(135deg, #38f9d7 0%, #4facfe 50%, #ff4b91 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 10px rgba(79, 172, 254, 0.35));
+        }
+
+        .tg-player-tag {
+            font-size: 0.64rem;
+            color: var(--accent-cyan);
+            letter-spacing: 0.4px;
+            max-width: 165px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mode-selector-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 2px;
+        }
+
+        .chip-select {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.66rem;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+
+        .chip-select:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .score-cluster {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .score-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 13px;
+            padding: 4px 9px;
+            min-width: 64px;
+            text-align: center;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .score-label {
+            font-size: 0.58rem;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: var(--text-sub);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .score-num {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(0.84rem, 3.2vw, 1.1rem);
+            font-weight: 700;
+            color: #fff;
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .score-num.gold {
+            color: var(--accent-gold);
+            text-shadow: 0 0 12px rgba(255, 202, 40, 0.4);
+        }
+
+        .score-num.timer-urgent {
+            color: #ff4b72;
+            animation: pulseText 0.6s infinite alternate;
+        }
+
+        @keyframes pulseText {
+            from { transform: scale(1); }
+            to { transform: scale(1.14); }
+        }
+
+        .score-num.bump {
+            transform: scale(1.22);
+        }
+
+        .hud-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        .icon-btn {
+            width: 33px;
+            height: 33px;
+            border-radius: 10px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            transition: transform 0.14s ease, border-color 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            border-color: var(--accent-cyan);
+            transform: translateY(-1px);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        .icon-btn svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        /* Overdrive Bar & Tactical Controls */
+        .fever-and-tools {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .overdrive-bar-wrap {
+            width: 100%;
+            height: 18px;
+            background: rgba(10, 14, 30, 0.68);
+            border: 1px solid var(--panel-border);
+            border-radius: 999px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.45);
+        }
+
+        .overdrive-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #00e5ff, #7c4dff, #ff3d81, #ffd600);
+            background-size: 200% 100%;
+            transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            animation: shimmerGrad 2.5s linear infinite;
+        }
+
+        .overdrive-bar-wrap.active-overdrive {
+            border-color: #ffd600;
+            box-shadow: 0 0 18px rgba(255, 214, 0, 0.65);
+        }
+
+        .overdrive-bar-wrap.active-overdrive .overdrive-fill {
+            background: linear-gradient(90deg, #ff9100, #ffd600, #fff59d, #ff9100);
+            background-size: 200% 100%;
+        }
+
+        @keyframes shimmerGrad {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        .overdrive-label {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.62rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #fff;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+            pointer-events: none;
+        }
+
+        .sub-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 5px;
+        }
+
+        .streak-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(255, 202, 40, 0.12);
+            border: 1px solid rgba(255, 202, 40, 0.32);
+            border-radius: 999px;
+            padding: 4px 9px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--accent-gold);
+            opacity: 0.6;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            white-space: nowrap;
+        }
+
+        .streak-badge.lit {
+            opacity: 1;
+            background: linear-gradient(90deg, rgba(255, 145, 0, 0.28), rgba(255, 61, 129, 0.28));
+            border-color: #ffab40;
+            box-shadow: 0 0 14px rgba(255, 145, 0, 0.35);
+            transform: scale(1.03);
+        }
+
+        .tool-pills {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .pill-btn {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+            white-space: nowrap;
+        }
+
+        .pill-btn:hover:not(:disabled) {
+            border-color: var(--accent-cyan);
+            background: rgba(0, 229, 255, 0.14);
+        }
+
+        .pill-btn:active:not(:disabled) {
+            transform: scale(0.94);
+        }
+
+        .pill-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .pill-btn.gravity-active {
+            background: linear-gradient(135deg, #ff3d81, #7c4dff);
+            border-color: #ff80ab;
+            color: #fff;
+            box-shadow: 0 0 14px rgba(255, 61, 129, 0.45);
+        }
+
+        .pill-btn svg {
+            width: 13px;
+            height: 13px;
+            fill: currentColor;
+        }
+
+        /* Unified Canvas Stage */
+        .stage-container {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 0;
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        canvas#gameCanvas:active {
+            cursor: grabbing;
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 12, 26, 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 30;
+            padding: 20px;
+            opacity: 1;
+            transition: opacity 0.28s ease;
+        }
+
+        .modal-backdrop.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 350px;
+            background: linear-gradient(180deg, rgba(28, 36, 72, 0.96) 0%, rgba(16, 21, 44, 0.98) 100%);
+            border: 1px solid rgba(110, 155, 255, 0.35);
+            border-radius: 24px;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            transform: scale(1);
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .modal-backdrop.hidden .modal-card {
+            transform: scale(0.88);
+        }
+
+        .modal-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 900;
+            margin-bottom: 6px;
+            background: linear-gradient(135deg, #38f9d7, #4facfe, #ff4b91);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .modal-sub {
+            color: var(--text-sub);
+            font-size: 0.88rem;
+            margin-bottom: 16px;
+            line-height: 1.4;
+        }
+
+        .modal-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .stat-box {
+            background: rgba(10, 14, 30, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 9px;
+        }
+
+        .stat-box-label {
+            font-size: 0.68rem;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .stat-box-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.18rem;
+            font-weight: 700;
+            margin-top: 2px;
+            color: #fff;
+        }
+
+        .stat-box-val.best {
+            color: var(--accent-gold);
+        }
+
+        .play-btn {
+            width: 100%;
+            border: none;
+            border-radius: 16px;
+            padding: 13px 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.96rem;
+            font-weight: 800;
+            letter-spacing: 1.1px;
+            color: #081021;
+            background: linear-gradient(135deg, #38f9d7 0%, #00d2ff 100%);
+            box-shadow: 0 8px 25px rgba(0, 210, 255, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: transform 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .play-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 30px rgba(0, 210, 255, 0.65);
+        }
+
+        .play-btn:active {
+            transform: scale(0.96);
+        }
+
+        .wallet-status-box {
+            background: rgba(10, 14, 30, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 14px;
+            font-size: 0.78rem;
+            color: var(--text-sub);
+            word-break: break-all;
+        }
+
+        .secondary-btn {
+            width: 100%;
+            margin-top: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 14px;
+            padding: 10px 16px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.06);
+            cursor: pointer;
+            transition: background 0.16s ease, transform 0.14s ease;
+        }
+
+        .secondary-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .share-btn {
+            width: 100%;
+            margin-top: 10px;
+            border: none;
+            border-radius: 14px;
+            padding: 11px 16px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.84rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            color: #fff;
+            background: linear-gradient(135deg, #ff3d81 0%, #7c4dff 100%);
+            box-shadow: 0 6px 18px rgba(124, 77, 255, 0.4);
+            cursor: pointer;
+            transition: transform 0.14s ease, box-shadow 0.16s ease;
+        }
+
+        .share-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px rgba(255, 61, 129, 0.5);
+        }
+
+        .combo-banner {
+            position: absolute;
+            top: 12%;
+            left: 50%;
+            transform: translate(-50%, -18px) scale(0.8);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: clamp(1rem, 4.5vw, 1.45rem);
+            letter-spacing: 1.5px;
+            padding: 6px 18px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(255, 61, 129, 0.92), rgba(255, 145, 0, 0.92));
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            box-shadow: 0 8px 28px rgba(255, 61, 129, 0.55);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 25;
+            white-space: nowrap;
+            transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .combo-banner.show {
+            opacity: 1;
+            transform: translate(-50%, 0) scale(1);
+        }
+
+        /* Bottom Navigation Bar */
+        .bottom-nav {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            margin-top: 8px;
+            padding: 6px;
+            background: rgba(14, 19, 40, 0.88);
+            border: 1px solid var(--panel-border);
+            border-radius: 18px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 15;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .nav-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 6px 4px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-sub);
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .nav-tab svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .nav-tab.active {
+            color: var(--accent-cyan);
+            background: rgba(0, 229, 255, 0.14);
+            border-color: rgba(0, 229, 255, 0.32);
+        }
+
+        /* Tab Panel Overlays */
+        .tab-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 12px 0 14px;
+            text-align: left;
+        }
+
+        .tab-item {
+            background: rgba(10, 14, 30, 0.58);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 13px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .tab-item-title {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .tab-item-sub {
+            font-size: 0.72rem;
+            color: var(--text-sub);
+            margin-top: 2px;
+        }
+
+        .mini-action-btn {
+            border: none;
+            border-radius: 10px;
+            padding: 6px 11px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.66rem;
+            font-weight: 800;
+            color: #081021;
+            background: linear-gradient(135deg, #38f9d7, #00d2ff);
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .mini-action-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .ref-link-box {
+            background: rgba(10, 14, 30, 0.65);
+            border: 1px dashed rgba(0, 229, 255, 0.45);
+            border-radius: 12px;
+            padding: 9px 10px;
+            font-size: 0.72rem;
+            color: var(--accent-cyan);
+            word-break: break-all;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <!-- Top HUD -->
+    <header class="top-hud">
+        <div class="brand-wrap">
+            <div class="brand-title">TETRIBLAST</div>
+            <div id="tgPlayerTag" class="tg-player-tag">Mini App Ready</div>
+            <div class="mode-selector-row">
+                <button id="btnGameMode" class="chip-select" title="Switch Game Mode">MODE: CLASSIC</button>
+                <button id="btnTheme" class="chip-select" title="Switch Visual Theme">THEME: NEON</button>
+            </div>
+        </div>
+
+        <div class="score-cluster">
+            <div class="score-card" id="timerCard" style="display:none;">
+                <div class="score-label">Time</div>
+                <div id="timerDisplay" class="score-num">90s</div>
+            </div>
+            <div class="score-card">
+                <div class="score-label">Score</div>
+                <div id="scoreDisplay" class="score-num">0</div>
+            </div>
+            <div class="score-card">
+                <div class="score-label">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="#ffca28"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    Best
+                </div>
+                <div id="bestDisplay" class="score-num gold">0</div>
+            </div>
+        </div>
+
+        <div class="hud-actions">
+            <button id="btnWallet" class="icon-btn" title="Trust Wallet / Web3" aria-label="Wallet">
+                <svg viewBox="0 0 24 24"><path d="M21 7H3c-1.1 0-2 .9-2 2v9c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm0 11H3V9h18v9zm-3-5.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zM4 5h15V3H4c-1.1 0-2 .9-2 2v1h2V5z"/></svg>
+            </button>
+            <button id="btnSound" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Sound">
+                <svg id="iconSoundOn" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+                <svg id="iconSoundOff" style="display:none;" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+            </button>
+            <button id="btnRestartTop" class="icon-btn" title="New Game" aria-label="Restart Game">
+                <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Overdrive Bar & Tactical Controls -->
+    <div class="fever-and-tools">
+        <div id="overdriveWrap" class="overdrive-bar-wrap">
+            <div id="overdriveFill" class="overdrive-fill"></div>
+            <div id="overdriveLabel" class="overdrive-label">OVERDRIVE CHARGE: 0%</div>
+        </div>
+
+        <div class="sub-bar">
+            <div id="streakBadge" class="streak-badge">
+                <span>🔥</span>
+                <span id="streakText">x0</span>
+            </div>
+
+            <div class="tool-pills">
+                <button id="btnUndo" class="pill-btn" title="Undo Last Move" disabled>
+                    <svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+                    <span id="undoLabel">UNDO (1)</span>
+                </button>
+                <button id="btnReroll" class="pill-btn" title="Shuffle Tray Pieces">
+                    <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+                    <span id="rerollLabel">REROLL (2)</span>
+                </button>
+                <button id="btnRotateTray" class="pill-btn" title="Rotate Tray Pieces (R or Tap Piece)">
+                    <svg viewBox="0 0 24 24"><path d="M15.55 5.55L11 1v3.07C7.06 4.56 4 7.92 4 12s3.05 7.44 7 7.93v-2.02c-2.84-.48-5-2.94-5-5.91s2.16-5.43 5-5.91V10l4.55-4.45z"/></svg>
+                    <span>ROTATE</span>
+                </button>
+                <button id="btnGravityToggle" class="pill-btn gravity-active" title="Toggle Tetris Gravity Mode (G)">
+                    <svg viewBox="0 0 24 24"><path d="M11 4h2v9l3.5-3.5 1.42 1.42L12 16.84l-5.92-5.92L7.5 9.5 11 13V4zm-6 14h14v2H5v-2z"/></svg>
+                    <span id="gravityBtnLabel">GRAVITY: ON</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unified Interactive Canvas Stage -->
+    <main class="stage-container" id="stageContainer">
+        <div id="comboBanner" class="combo-banner">DOUBLE!</div>
+        <canvas id="gameCanvas"></canvas>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Mini App Navigation">
+        <button class="nav-tab active" data-tab="play">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span>Play</span>
+        </button>
+        <button class="nav-tab" data-tab="rewards">
+            <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35L12 4l-.5-.65C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-2 .89-2 2v11c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2z"/></svg>
+            <span>Rewards</span>
+        </button>
+        <button class="nav-tab" data-tab="refer">
+            <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+            <span>Refer</span>
+        </button>
+        <button class="nav-tab" data-tab="ranks">
+            <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2z"/></svg>
+            <span>Ranks</span>
+        </button>
+        <button class="nav-tab" data-tab="wallet">
+            <svg viewBox="0 0 24 24"><path d="M21 7H3c-1.1 0-2 .9-2 2v9c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm0 11H3V9h18v9zm-3-5.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zM4 5h15V3H4c-1.1 0-2 .9-2 2v1h2V5z"/></svg>
+            <span>Wallet</span>
+        </button>
+    </nav>
+
+    <!-- Rewards Modal -->
+    <div id="rewardsModal" class="modal-backdrop hidden">
+        <div class="modal-card" style="max-height:82vh;overflow-y:auto;">
+            <div class="modal-title">REWARDS</div>
+            <p class="modal-sub">Complete up to 5 tasks + Daily &amp; Weekly streaks to earn BLAST &amp; Rerolls.</p>
+            <div class="wallet-status-box" style="margin-bottom:10px;">
+                Daily Streak: <strong id="dailyStreakVal" style="color:var(--accent-gold);">Day 1 / 7</strong> &nbsp;•&nbsp;
+                Weekly Streak: <strong id="weeklyStreakVal" style="color:var(--accent-cyan);">Week 1 (0/7)</strong>
+            </div>
+            <div class="tab-list">
+                <div class="tab-item">
+                    <div>
+                        <div class="tab-item-title">1. Daily Check-In</div>
+                        <div class="tab-item-sub">+1 Free Reroll &amp; +100 BLAST</div>
+                    </div>
+                    <button id="btnClaimDaily" class="mini-action-btn">CLAIM</button>
+                </div>
+                <div class="tab-item">
+                    <div>
+                        <div class="tab-item-title">2. Weekly Streak Bonus</div>
+                        <div class="tab-item-sub">Play 7 days • +500 BLAST &amp; +2 Rerolls</div>
+                    </div>
+                    <button id="btnClaimWeekly" class="mini-action-btn">CLAIM</button>
+                </div>
+                <div class="tab-item">
+                    <div>
+                        <div class="tab-item-title">3. Watch Short Ad</div>
+                        <div class="tab-item-sub">+1 Free Reroll &amp; +50 BLAST</div>
+                    </div>
+                    <button id="btnWatchAd" class="mini-action-btn">WATCH</button>
+                </div>
+                <div class="tab-item">
+                    <div>
+                        <div class="tab-item-title">4. Join Telegram Channel</div>
+                        <div class="tab-item-sub">Follow updates • +200 BLAST</div>
+                    </div>
+                    <button id="btnTaskChannel" class="mini-action-btn">JOIN</button>
+                </div>
+                <div class="tab-item">
+                    <div>
+                        <div class="tab-item-title">5. Invite 1 Friend</div>
+                        <div class="tab-item-sub">Share bot link • +250 BLAST</div>
+                    </div>
+                    <button id="btnTaskInvite" class="mini-action-btn">INVITE</button>
+                </div>
+                <div class="tab-item">
+                    <div>
+                        <div class="tab-item-title">BLAST Balance</div>
+                        <div class="tab-item-sub">Saved locally • Ready for backend</div>
+                    </div>
+                    <strong id="blastBalanceVal" style="color:var(--accent-gold);font-family:'Orbitron',sans-serif;font-size:0.9rem;">0</strong>
+                </div>
+            </div>
+            <button class="secondary-btn" data-close-modal="rewardsModal">BACK TO GAME</button>
+        </div>
+    </div>
+
+    <!-- Referral Modal -->
+    <div id="referModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-title">REFER & EARN</div>
+            <p class="modal-sub">Invite friends to play! Both get +1 Free Reroll &amp; +250 BLAST.<br>Your Referrals: <strong id="referCountVal" style="color:var(--accent-cyan);">0 / 5</strong></p>
+            <div id="refLinkBox" class="ref-link-box">https://t.me/YourBot?startapp=ref_player</div>
+            <button id="btnCopyRef" class="play-btn">COPY INVITE LINK</button>
+            <button id="btnShareRef" class="share-btn">SEND IN TELEGRAM 🚀</button>
+            <button class="secondary-btn" data-close-modal="referModal">BACK TO GAME</button>
+        </div>
+    </div>
+
+    <!-- Leaderboard Modal -->
+    <div id="ranksModal" class="modal-backdrop hidden">
+        <div class="modal-card" style="max-height:82vh;display:flex;flex-direction:column;">
+            <div class="modal-title">TOP 2,000 RANKS</div>
+            <p class="modal-sub" id="ranksSummary">Global leaderboard • 2,000 active players</p>
+            <div id="ranksList" class="tab-list" style="overflow-y:auto;max-height:46vh;padding-right:4px;"></div>
+            <button id="btnLoadMoreRanks" class="secondary-btn" style="margin-bottom:4px;">LOAD MORE PLAYERS</button>
+            <button class="secondary-btn" data-close-modal="ranksModal">BACK TO GAME</button>
+        </div>
+    </div>
+
+    <!-- Trust Wallet / Mini App Web3 Modal -->
+    <div id="walletModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-title">WALLET &amp; EARN</div>
+            <p class="modal-sub">Connect Telegram Wallet (TON), Trust Wallet, or use Telegram Stars to buy boosts &amp; withdraw rewards.</p>
+            <div id="walletStatusBox" class="wallet-status-box">
+                Status: Disconnected<br>
+                Earned BLAST: <strong id="walletBlastVal" style="color:var(--accent-gold);">0</strong><br>
+                Referrals: <strong id="walletRefVal" style="color:var(--accent-cyan);">0 / 5</strong><br>
+                Withdrawal Rules: Connected Wallet • Min 5,000 BLAST • Min 5 Referrals
+            </div>
+            <button id="btnConnectTelegramWallet" class="play-btn">CONNECT TELEGRAM WALLET (TON)</button>
+            <button id="btnBuyStarsBoost" class="share-btn">BUY +5 REROLLS (10 STARS ⭐)</button>
+            <button id="btnConnectInjected" class="secondary-btn">CONNECT TRUST WALLET (EVM)</button>
+            <button id="btnRequestWithdraw" class="secondary-btn">REQUEST WITHDRAWAL (5,000 BLAST + 5 REFS)</button>
+            <button id="btnCloseWallet" class="secondary-btn">BACK TO GAME</button>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameOverModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-title" id="modalHeadline">NO MOVES LEFT</div>
+            <p class="modal-sub" id="modalSub">No remaining blocks can fit on the board.</p>
+            <div class="modal-stats">
+                <div class="stat-box">
+                    <div class="stat-box-label">Final Score</div>
+                    <div id="finalScore" class="stat-box-val">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-box-label">Best Score</div>
+                    <div id="finalBest" class="stat-box-val best">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-box-label">Lines Cleared</div>
+                    <div id="finalLines" class="stat-box-val">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-box-label">Max Streak</div>
+                    <div id="finalStreak" class="stat-box-val">0</div>
+                </div>
+            </div>
+            <button id="btnPlayAgain" class="play-btn">PLAY AGAIN</button>
+            <button id="btnShareScore" class="share-btn">SHARE SCORE & INVITE 🚀</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * TELEGRAM MINI APP & TRUST WALLET BRIDGE
+ * ============================================================================
+ */
+class TelegramMiniAppBridge {
+    constructor() {
+        this.tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+        this.connectedAccount = null;
+        this.referralBonus = false;
+        this.dailyBonus = false;
+        this.tonConnectUI = null;
+        this.initTelegram();
+        this.initTonConnect();
+        this.initWalletModal();
+        this.initReferralModal();
+    }
+
+    initTonConnect() {
+        try {
+            if (window.TON_CONNECT_UI && window.TON_CONNECT_UI.TonConnectUI) {
+                const manifestUrl = new URL('tonconnect-manifest.json', window.location.href).toString();
+                this.tonConnectUI = new window.TON_CONNECT_UI.TonConnectUI({
+                    manifestUrl
+                });
+                this.tonConnectUI.onStatusChange((wallet) => {
+                    const statusBox = document.getElementById('walletStatusBox');
+                    if (wallet && wallet.account && wallet.account.address) {
+                        this.connectedAccount = `TON:${wallet.account.address}`;
+                        const shortAddr = `${wallet.account.address.slice(0, 6)}...${wallet.account.address.slice(-6)}`;
+                        if (statusBox) {
+                            statusBox.innerHTML = `✅ Connected DeFi Wallet:<br><strong>${shortAddr}</strong>`;
+                        }
+                    }
+                });
+            }
+        } catch (err) {
+            console.warn('TON Connect init skipped:', err);
+        }
+    }
+
+    getReferralLink() {
+        const userId = this.tg?.initDataUnsafe?.user?.id || 'player';
+        const baseBotUrl = 'https://t.me/YourBot'; // Replace YourBot with your @BotFather username
+        return `${baseBotUrl}?startapp=ref_${userId}`;
+    }
+
+    initReferralModal() {
+        const refBox = document.getElementById('refLinkBox');
+        const btnCopy = document.getElementById('btnCopyRef');
+        const btnShare = document.getElementById('btnShareRef');
+        const refLink = this.getReferralLink();
+
+        if (refBox) refBox.textContent = refLink;
+
+        if (btnCopy) {
+            btnCopy.addEventListener('click', () => {
+                this.haptic('light');
+                const ta = document.createElement('textarea');
+                ta.value = refLink;
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    btnCopy.textContent = 'COPIED! ✅';
+                    setTimeout(() => { btnCopy.textContent = 'COPY INVITE LINK'; }, 1800);
+                } catch (_) {
+                    btnCopy.textContent = 'COPY FAILED';
+                }
+                document.body.removeChild(ta);
+            });
+        }
+
+        if (btnShare) {
+            btnShare.addEventListener('click', () => {
+                this.haptic('medium');
+                const text = '🔥 Play TETRIBLAST with me on Telegram and get +1 Free Reroll & +250 BLAST!';
+                const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(refLink)}&text=${encodeURIComponent(text)}`;
+                if (this.tg && typeof this.tg.openTelegramLink === 'function') {
+                    this.tg.openTelegramLink(shareUrl);
+                } else {
+                    window.open(shareUrl, '_blank', 'noopener');
+                }
+            });
+        }
+    }
+
+    initTelegram() {
+        const tagEl = document.getElementById('tgPlayerTag');
+
+        // Check Daily Check-In Streak (rewards +1 Reroll every new day)
+        const today = new Date().toISOString().slice(0, 10);
+        const lastVisit = localStorage.getItem('tetriblast_last_visit');
+        if (lastVisit !== today) {
+            localStorage.setItem('tetriblast_last_visit', today);
+            this.dailyBonus = true;
+        }
+
+        if (!this.tg) {
+            tagEl.textContent = 'Browser Mode • Ready for BotFather';
+            return;
+        }
+
+        try {
+            this.tg.ready();
+            this.tg.expand();
+            const isFullscreenSupported =
+                typeof this.tg.isVersionAtLeast === 'function'
+                    ? this.tg.isVersionAtLeast('8.0')
+                    : false;
+            if (isFullscreenSupported && typeof this.tg.requestFullscreen === 'function') {
+                this.tg.requestFullscreen();
+            }
+
+            // Detect Telegram referral link (?startapp=ref_USERID)
+            const startParam = this.tg.initDataUnsafe && this.tg.initDataUnsafe.start_param;
+            if (startParam && startParam.startsWith('ref_')) {
+                this.referralBonus = true;
+            }
+        } catch (_) {}
+
+        const user = this.tg.initDataUnsafe && this.tg.initDataUnsafe.user;
+        if (user) {
+            const displayName = user.username ? `@${user.username}` : (user.first_name || 'Player');
+            tagEl.textContent = `TG: ${displayName}`;
+        } else {
+            tagEl.textContent = 'Browser Mode • Ready for BotFather';
+        }
+    }
+
+    shareScore(score, bestScore) {
+        this.haptic('medium');
+        const userId = this.tg?.initDataUnsafe?.user?.id || '';
+        const text = `🔥 I scored ${score.toLocaleString()} in TETRIBLAST! (Best: ${bestScore.toLocaleString()}) Can you beat me?`;
+        const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(text)}`;
+
+        if (this.tg && typeof this.tg.openTelegramLink === 'function') {
+            this.tg.openTelegramLink(shareUrl);
+        } else {
+            window.open(shareUrl, '_blank', 'noopener');
+        }
+    }
+
+    haptic(style = 'light') {
+        try {
+            if (this.tg && this.tg.HapticFeedback) {
+                this.tg.HapticFeedback.impactOccurred(style);
+            }
+        } catch (_) {}
+    }
+
+    initWalletModal() {
+        const modal = document.getElementById('walletModal');
+        const btnOpen = document.getElementById('btnWallet');
+        const btnClose = document.getElementById('btnCloseWallet');
+        const btnConnectTon = document.getElementById('btnConnectTelegramWallet');
+        const btnBuyStars = document.getElementById('btnBuyStarsBoost');
+        const btnConnect = document.getElementById('btnConnectInjected');
+        const btnWithdraw = document.getElementById('btnRequestWithdraw');
+        const statusBox = document.getElementById('walletStatusBox');
+
+        if (btnOpen && modal) {
+            btnOpen.addEventListener('click', () => {
+                this.haptic('light');
+                modal.classList.remove('hidden');
+            });
+        }
+
+        if (btnClose && modal) {
+            btnClose.addEventListener('click', () => {
+                this.haptic('light');
+                modal.classList.add('hidden');
+            });
+        }
+
+        if (btnConnectTon) {
+            btnConnectTon.addEventListener('click', async () => {
+                this.haptic('medium');
+                if (this.tonConnectUI) {
+                    try {
+                        await this.tonConnectUI.openModal();
+                        return;
+                    } catch (err) {
+                        statusBox.innerHTML = `TON Connect could not open modal. Make sure <code>tonconnect-manifest.json</code> is uploaded next to <code>index.html</code> on GitHub Pages.`;
+                        return;
+                    }
+                }
+                this.connectedAccount = 'TON:TelegramWallet';
+                statusBox.innerHTML = `ℹ️ TON Connect SDK did not load yet.<br>Upload <code>tonconnect-manifest.json</code> to your GitHub repo to connect Telegram DeFi Wallet / Tonkeeper.`;
+            });
+        }
+
+        if (btnBuyStars) {
+            btnBuyStars.addEventListener('click', () => {
+                this.haptic('medium');
+                const backendInvoiceUrl = '/api/create-stars-invoice'; // Connected to server.js
+                if (this.tg && typeof this.tg.openInvoice === 'function' && backendInvoiceUrl) {
+                    fetch(backendInvoiceUrl, { method: 'POST' })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data && data.invoiceLink) {
+                                this.tg.openInvoice(data.invoiceLink, (status) => {
+                                    if (status === 'paid') {
+                                        statusBox.innerHTML = `✅ Payment received! <strong>+5 Rerolls</strong> added.`;
+                                        if (window.tetriBlast) {
+                                            window.tetriBlast.rerollsLeft += 5;
+                                            window.tetriBlast.updateRerollUI();
+                                        }
+                                    }
+                                });
+                            }
+                        })
+                        .catch(() => {
+                            statusBox.innerHTML = `⭐ Could not reach your Stars invoice backend.`;
+                        });
+                } else {
+                    statusBox.innerHTML = `⭐ <strong>Telegram Stars requires a bot backend.</strong><br>Real Stars payments cannot run from static HTML alone. Create a <code>POST</code> endpoint calling Bot API <code>createInvoiceLink</code> with <code>currency: "XTR"</code> and paste its URL into <code>backendInvoiceUrl</code>.`;
+                }
+            });
+        }
+
+        if (btnConnect) {
+            btnConnect.addEventListener('click', async () => {
+                this.haptic('medium');
+                const provider = window.trustwallet || window.ethereum;
+
+                if (provider && typeof provider.request === 'function') {
+                    try {
+                        const accounts = await provider.request({ method: 'eth_requestAccounts' });
+                        if (accounts && accounts.length > 0) {
+                            this.connectedAccount = accounts[0];
+                            statusBox.innerHTML = `✅ Connected Wallet:<br><strong>${this.connectedAccount}</strong>`;
+                            return;
+                        }
+                    } catch (err) {
+                        statusBox.innerHTML = `Connection cancelled or rejected:<br>${err.message || 'Unknown error'}`;
+                        return;
+                    }
+                }
+
+                const appUrl = encodeURIComponent(window.location.href);
+                statusBox.innerHTML = `
+                    No injected wallet found inside Telegram WebView.<br>
+                    <a href="https://link.trustwallet.com/open_url?coin_id=60&url=${appUrl}" target="_blank" rel="noopener" style="color:#00e5ff;text-decoration:underline;display:inline-block;margin-top:6px;">
+                        Open in Trust Wallet Browser
+                    </a>
+                `;
+            });
+        }
+
+        // Payout / Withdrawal request hook (requires Wallet + 5,000 BLAST + 5 Referrals)
+        if (btnWithdraw) {
+            btnWithdraw.addEventListener('click', () => {
+                this.haptic('light');
+                const minBlast = 5000;
+                const minRefs = 5;
+                const bal = parseInt(localStorage.getItem('tetriblast_blast') || '0', 10);
+                const refs = parseInt(localStorage.getItem('tetriblast_referrals') || '0', 10);
+
+                if (!this.connectedAccount) {
+                    statusBox.innerHTML = `❌ <strong>Wallet not connected.</strong><br>Please connect your <strong>Telegram Wallet</strong> or <strong>Trust Wallet</strong> first.`;
+                    return;
+                }
+                if (bal < minBlast) {
+                    statusBox.innerHTML = `❌ <strong>Not enough BLAST.</strong><br>Minimum: <strong>${minBlast.toLocaleString()} BLAST</strong> • You have: <strong>${bal.toLocaleString()} BLAST</strong>.`;
+                    return;
+                }
+                if (refs < minRefs) {
+                    statusBox.innerHTML = `❌ <strong>Need more referrals.</strong><br>Minimum: <strong>${minRefs} Referrals</strong> • You have: <strong>${refs} / ${minRefs}</strong>.`;
+                    return;
+                }
+                statusBox.innerHTML = `⏳ Submitting withdrawal request to server...`;
+                fetch('/api/withdraw', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        initData: this.tg?.initData || '',
+                        walletAddress: this.connectedAccount,
+                        blastBalance: bal,
+                        referrals: refs
+                    })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data && data.ok) {
+                        statusBox.innerHTML = `✅ <strong>Withdrawal Requested!</strong><br>Wallet: <strong>${this.connectedAccount}</strong><br>${bal.toLocaleString()} BLAST • ${refs} Referrals`;
+                    } else {
+                        statusBox.innerHTML = `❌ ${data.error || 'Withdrawal request failed.'}`;
+                    }
+                })
+                .catch(() => {
+                    statusBox.innerHTML = `✅ Eligible locally for <strong>${this.connectedAccount}</strong>, but could not reach <code>/api/withdraw</code>.`;
+                });
+            });
+        }
+    }
+}
+
+/**
+ * ============================================================================
+ * TACTILE WEB AUDIO SYNTHESIZER
+ * ============================================================================
+ */
+class TactileAudio {
+    constructor() {
+        this.ctx = null;
+        this.muted = localStorage.getItem('tetriblast_muted') === 'true';
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        localStorage.setItem('tetriblast_muted', this.muted);
+        return this.muted;
+    }
+
+    playTone(freq = 360, slide = 520, duration = 0.07, vol = 0.12, type = 'sine') {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, slide), now + duration);
+
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+    }
+
+    pickup() { this.playTone(340, 560, 0.06, 0.11); }
+    snapTick() { this.playTone(680, 740, 0.025, 0.045); }
+    rotate() { this.playTone(420, 660, 0.075, 0.1); }
+    holdSwap() { this.playTone(300, 620, 0.09, 0.11, 'triangle'); }
+    invalidDrop() { this.playTone(240, 140, 0.11, 0.1); }
+    gravityDrop() { this.playTone(280, 170, 0.08, 0.08); }
+
+    placeBlock() {
+        this.playTone(190, 95, 0.09, 0.15);
+        this.playTone(520, 620, 0.06, 0.07);
+    }
+
+    bombExplosion() {
+        this.playTone(150, 36, 0.36, 0.24, 'sawtooth');
+        this.playTone(220, 55, 0.28, 0.18, 'triangle');
+    }
+
+    laserBlast() {
+        this.playTone(1250, 260, 0.24, 0.16, 'sawtooth');
+        this.playTone(1680, 420, 0.18, 0.12, 'sine');
+    }
+
+    overdriveFanfare() {
+        const chord = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+        chord.forEach((f, i) => {
+            setTimeout(() => this.playTone(f, f * 1.04, 0.26, 0.13, 'triangle'), i * 55);
+        });
+    }
+
+    clearLines(linesCount, streak) {
+        const baseScale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+        const pitchBoost = Math.min(streak, 6) * 35;
+        const notesCount = Math.min(3 + linesCount, 7);
+
+        for (let i = 0; i < notesCount; i++) {
+            const freq = baseScale[i % baseScale.length] + pitchBoost;
+            setTimeout(() => {
+                this.playTone(freq, freq * 1.03, 0.22, 0.12);
+            }, i * 50);
+        }
+    }
+
+    gameOver() {
+        [440, 392, 349.23, 293.66].forEach((f, idx) => {
+            setTimeout(() => this.playTone(f, f * 0.92, 0.24, 0.11), idx * 130);
+        });
+    }
+}
+
+const THEMES = {
+    neon: {
+        name: 'NEON',
+        bodyClass: '',
+        boardBg: 'rgba(13, 18, 38, 0.88)',
+        boardBorder: 'rgba(110, 155, 255, 0.28)',
+        slotEven: 'rgba(255, 255, 255, 0.034)',
+        slotOdd: 'rgba(255, 255, 255, 0.022)',
+        trayBg: 'rgba(18, 24, 48, 0.68)',
+        palette: {
+            cyan:   { main: '#00e5ff', light: '#84ffff', dark: '#0091ea', glow: 'rgba(0, 229, 255, 0.55)' },
+            blue:   { main: '#3d7eff', light: '#82b1ff', dark: '#1c44b8', glow: 'rgba(61, 126, 255, 0.55)' },
+            orange: { main: '#ff9100', light: '#ffd180', dark: '#c65100', glow: 'rgba(255, 145, 0, 0.55)' },
+            gold:   { main: '#ffd600', light: '#ffff8d', dark: '#c79100', glow: 'rgba(255, 214, 0, 0.65)' },
+            green:  { main: '#00e676', light: '#b9f6ca', dark: '#00a152', glow: 'rgba(0, 230, 118, 0.55)' },
+            purple: { main: '#b347ff', light: '#e1bee7', dark: '#6a1b9a', glow: 'rgba(179, 71, 255, 0.55)' },
+            pink:   { main: '#ff2e7e', light: '#ff80ab', dark: '#ad1457', glow: 'rgba(255, 46, 126, 0.55)' },
+            teal:   { main: '#1de9b6', light: '#a7ffeb', dark: '#00897b', glow: 'rgba(29, 233, 182, 0.55)' },
+            bomb:   { main: '#ff3d00', light: '#ff9e80', dark: '#b71c1c', glow: 'rgba(255, 61, 0, 0.7)' }
+        }
+    },
+    wood: {
+        name: 'WOOD',
+        bodyClass: 'theme-wood',
+        boardBg: 'rgba(46, 28, 19, 0.92)',
+        boardBorder: 'rgba(215, 175, 130, 0.35)',
+        slotEven: 'rgba(255, 224, 178, 0.06)',
+        slotOdd: 'rgba(255, 224, 178, 0.035)',
+        trayBg: 'rgba(54, 33, 22, 0.75)',
+        palette: {
+            cyan:   { main: '#d7a86e', light: '#f3d5a5', dark: '#9c6f3e', glow: 'rgba(243, 213, 165, 0.5)' },
+            blue:   { main: '#b07d4f', light: '#dfb284', dark: '#79502b', glow: 'rgba(223, 178, 132, 0.5)' },
+            orange: { main: '#c97a40', light: '#f0ab75', dark: '#8d4c1e', glow: 'rgba(240, 171, 117, 0.5)' },
+            gold:   { main: '#eab308', light: '#fde047', dark: '#a16207', glow: 'rgba(253, 224, 71, 0.6)' },
+            green:  { main: '#8d9b58', light: '#c2cf8a', dark: '#5d6932', glow: 'rgba(194, 207, 138, 0.5)' },
+            purple: { main: '#9e624c', light: '#d1957f', dark: '#6b3b29', glow: 'rgba(209, 149, 127, 0.5)' },
+            pink:   { main: '#bc5a45', light: '#eb8d79', dark: '#823322', glow: 'rgba(235, 141, 121, 0.5)' },
+            teal:   { main: '#c49a6c', light: '#ebd0b0', dark: '#8c663e', glow: 'rgba(235, 208, 176, 0.5)' },
+            bomb:   { main: '#e53935', light: '#ff8a80', dark: '#8e0000', glow: 'rgba(229, 57, 53, 0.7)' }
+        }
+    },
+    candy: {
+        name: 'CANDY',
+        bodyClass: 'theme-candy',
+        boardBg: 'rgba(34, 15, 62, 0.88)',
+        boardBorder: 'rgba(255, 168, 226, 0.35)',
+        slotEven: 'rgba(255, 255, 255, 0.05)',
+        slotOdd: 'rgba(255, 255, 255, 0.028)',
+        trayBg: 'rgba(48, 22, 84, 0.72)',
+        palette: {
+            cyan:   { main: '#4dd0e1', light: '#b2ebf2', dark: '#0097a7', glow: 'rgba(77, 208, 225, 0.6)' },
+            blue:   { main: '#7986cb', light: '#c5cae9', dark: '#3949ab', glow: 'rgba(121, 134, 203, 0.6)' },
+            orange: { main: '#ffb74d', light: '#ffe0b2', dark: '#f57c00', glow: 'rgba(255, 183, 77, 0.6)' },
+            gold:   { main: '#fff176', light: '#fffde7', dark: '#fbc02d', glow: 'rgba(255, 241, 118, 0.7)' },
+            green:  { main: '#81c784', light: '#c8e6c9', dark: '#388e3c', glow: 'rgba(129, 199, 132, 0.6)' },
+            purple: { main: '#ba68c8', light: '#f3e5f5', dark: '#7b1fa2', glow: 'rgba(186, 104, 200, 0.6)' },
+            pink:   { main: '#f06292', light: '#f8bbd0', dark: '#c2185b', glow: 'rgba(240, 98, 146, 0.6)' },
+            teal:   { main: '#4db6ac', light: '#b2dfdb', dark: '#00796b', glow: 'rgba(77, 182, 172, 0.6)' },
+            bomb:   { main: '#ff5252', light: '#ff8a80', dark: '#c50e29', glow: 'rgba(255, 82, 82, 0.75)' }
+        }
+    }
+};
+
+const SHAPE_TEMPLATES = [
+    { id: 'T',   color: 'purple', weight: 12, matrix: [[0,1,0],[1,1,1]] },
+    { id: 'I4',  color: 'cyan',   weight: 10, matrix: [[1,1,1,1]] },
+    { id: 'O2',  color: 'gold',   weight: 11, matrix: [[1,1],[1,1]] },
+    { id: 'L',   color: 'orange', weight: 11, matrix: [[1,0],[1,0],[1,1]] },
+    { id: 'J',   color: 'blue',   weight: 11, matrix: [[0,1],[0,1],[1,1]] },
+    { id: 'S',   color: 'green',  weight: 10, matrix: [[0,1,1],[1,1,0]] },
+    { id: 'Z',   color: 'pink',   weight: 10, matrix: [[1,1,0],[0,1,1]] },
+    { id: 'DOT', color: 'teal',   weight: 6,  matrix: [[1]] },
+    { id: 'I2',  color: 'cyan',   weight: 8,  matrix: [[1,1]] },
+    { id: 'I3',  color: 'blue',   weight: 9,  matrix: [[1,1,1]] },
+    { id: 'I5',  color: 'cyan',   weight: 5,  matrix: [[1,1,1,1,1]] },
+    { id: 'V3',  color: 'orange', weight: 9,  matrix: [[1,0],[1,1]] },
+    { id: 'L3',  color: 'pink',   weight: 6,  matrix: [[1,0,0],[1,0,0],[1,1,1]] },
+    { id: 'O3',  color: 'gold',   weight: 5,  matrix: [[1,1,1],[1,1,1],[1,1,1]] },
+    { id: 'R23', color: 'green',  weight: 6,  matrix: [[1,1,1],[1,1,1]] }
+];
+
+function rotateMatrixCW(matrix) {
+    const rows = matrix.length;
+    const cols = matrix[0].length;
+    const rotated = Array.from({ length: cols }, () => Array(rows).fill(0));
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            rotated[c][rows - 1 - r] = matrix[r][c];
+        }
+    }
+    return rotated;
+}
+
+class TetriBlastGame {
+    constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.audio = new TactileAudio();
+        this.tgBridge = new TelegramMiniAppBridge();
+
+        this.GRID_SIZE = 10;
+        this.grid = this.createEmptyGrid();
+        this.cellVisuals = this.createEmptyCellVisuals();
+
+        this.modes = ['CLASSIC', 'BLITZ 90s', 'ZEN'];
+        this.modeIndex = 0;
+        this.themeKeys = ['neon', 'wood', 'candy'];
+        this.themeIndex = 0;
+
+        this.score = 0;
+        this.displayedScore = 0;
+        this.bestScore = parseInt(localStorage.getItem('tetriblast_best') || '0', 10);
+        this.linesCleared = 0;
+        this.streak = 0;
+        this.maxStreak = 0;
+        this.gravityMode = true;
+        this.gameOver = false;
+        this.blitzTimeRemaining = 90;
+
+        this.overdriveCharge = 0;
+        this.overdriveTurnsLeft = 0;
+
+        this.holdPiece = null;
+        this.holdUsedThisTurn = false;
+        this.rerollsLeft = 2;
+        this.nextRerollScoreMilestone = 1000;
+        this.undoSnapshot = null;
+        this.undosLeft = 1;
+
+        this.tray = [null, null, null];
+        this.draggingIndex = -1;
+        this.pointerDownPos = null;
+        this.pointerCurrentPos = null;
+        this.dragMoved = false;
+        this.lastHoverCell = { r: -1, c: -1 };
+
+        this.hoverPreview = null;
+        this.validMovesCount = 99;
+        this.idleTimeMs = 0;
+        this.hintPlacement = null;
+
+        this.particles = [];
+        this.shockwaves = [];
+        this.laserBeams = [];
+        this.floatingTexts = [];
+        this.shakeTime = 0;
+        this.shakeIntensity = 0;
+        this.animClock = 0;
+
+        this.layout = {
+            width: 0,
+            height: 0,
+            boardX: 0,
+            boardY: 0,
+            boardSize: 0,
+            cellSize: 0,
+            trayY: 0,
+            trayHeight: 0,
+            holdRect: { x: 0, y: 0, w: 0, h: 0 },
+            slotCenters: []
+        };
+
+        this.initUI();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.bindPointerEvents();
+        this.bindKeyboardEvents();
+
+        this.startNewGame();
+        this.lastFrameTime = performance.now();
+        requestAnimationFrame((t) => this.loop(t));
+    }
+
+    getCurrentTheme() {
+        return THEMES[this.themeKeys[this.themeIndex]];
+    }
+
+    getCurrentMode() {
+        return this.modes[this.modeIndex];
+    }
+
+    createEmptyGrid() {
+        return Array.from({ length: this.GRID_SIZE }, () => Array(this.GRID_SIZE).fill(null));
+    }
+
+    createEmptyCellVisuals() {
+        return Array.from({ length: this.GRID_SIZE }, () =>
+            Array.from({ length: this.GRID_SIZE }, () => ({
+                scale: 1,
+                offsetY: 0,
+                flash: 0
+            }))
+        );
+    }
+
+    initUI() {
+        document.getElementById('bestDisplay').textContent = this.bestScore.toLocaleString();
+        this.updateSoundUI();
+
+        document.getElementById('btnSound').addEventListener('click', () => {
+            this.audio.toggleMute();
+            this.updateSoundUI();
+        });
+
+        document.getElementById('btnRestartTop').addEventListener('click', () => {
+            this.audio.pickup();
+            this.tgBridge.haptic('light');
+            this.startNewGame();
+        });
+
+        document.getElementById('btnPlayAgain').addEventListener('click', () => {
+            this.audio.pickup();
+            this.tgBridge.haptic('medium');
+            this.startNewGame();
+        });
+
+        const btnShare = document.getElementById('btnShareScore');
+        if (btnShare) {
+            btnShare.addEventListener('click', () => {
+                this.tgBridge.shareScore(this.score, this.bestScore);
+            });
+        }
+
+        const btnUndo = document.getElementById('btnUndo');
+        if (btnUndo) {
+            btnUndo.addEventListener('click', () => this.useUndo());
+        }
+
+        document.getElementById('btnRotateTray').addEventListener('click', () => {
+            this.rotateAvailableTrayPieces();
+        });
+
+        document.getElementById('btnGravityToggle').addEventListener('click', () => {
+            this.toggleGravityMode();
+        });
+
+        document.getElementById('btnReroll').addEventListener('click', () => {
+            this.useReroll();
+        });
+
+        document.getElementById('btnGameMode').addEventListener('click', () => {
+            this.modeIndex = (this.modeIndex + 1) % this.modes.length;
+            document.getElementById('btnGameMode').textContent = `MODE: ${this.getCurrentMode()}`;
+            this.audio.rotate();
+            this.startNewGame();
+        });
+
+        document.getElementById('btnTheme').addEventListener('click', () => {
+            this.themeIndex = (this.themeIndex + 1) % this.themeKeys.length;
+            const theme = this.getCurrentTheme();
+            document.body.className = theme.bodyClass;
+            document.getElementById('btnTheme').textContent = `THEME: ${theme.name}`;
+            this.audio.pickup();
+        });
+
+        // Bottom Navigation Tabs
+        const modalMap = {
+            rewards: 'rewardsModal',
+            refer: 'referModal',
+            ranks: 'ranksModal',
+            wallet: 'walletModal'
+        };
+        const closeAllTabModals = () => {
+            Object.values(modalMap).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+        };
+
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const name = tab.getAttribute('data-tab');
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                closeAllTabModals();
+                if (modalMap[name]) {
+                    const target = document.getElementById(modalMap[name]);
+                    if (target) target.classList.remove('hidden');
+                    if (name === 'rewards') {
+                        const balEl = document.getElementById('blastBalanceVal');
+                        if (balEl) balEl.textContent = (parseInt(localStorage.getItem('tetriblast_blast') || '0', 10)).toLocaleString();
+                        const dStreak = parseInt(localStorage.getItem('tetriblast_daily_streak') || '1', 10);
+                        const wStreak = parseInt(localStorage.getItem('tetriblast_weekly_streak') || '1', 10);
+                        const dEl = document.getElementById('dailyStreakVal');
+                        const wEl = document.getElementById('weeklyStreakVal');
+                        if (dEl) dEl.textContent = `Day ${Math.min(7, dStreak)} / 7`;
+                        if (wEl) wEl.textContent = `Week ${wStreak} (${Math.min(7, dStreak)}/7)`;
+                    }
+                    if (name === 'wallet') {
+                        const wBal = document.getElementById('walletBlastVal');
+                        if (wBal) wBal.textContent = (parseInt(localStorage.getItem('tetriblast_blast') || '0', 10)).toLocaleString();
+                        const wRef = document.getElementById('walletRefVal');
+                        if (wRef) wRef.textContent = `${parseInt(localStorage.getItem('tetriblast_referrals') || '0', 10)} / 5`;
+                    }
+                    if (name === 'refer') {
+                        const refCountEl = document.getElementById('referCountVal');
+                        if (refCountEl) refCountEl.textContent = `${parseInt(localStorage.getItem('tetriblast_referrals') || '0', 10)} / 5`;
+                        const refBox = document.getElementById('refLinkBox');
+                        if (refBox) refBox.textContent = this.tgBridge.getReferralLink();
+                    }
+                    if (name === 'ranks') {
+                        this.renderRanksModal(100);
+                    }
+                }
+            });
+        });
+
+        // Close buttons for Rewards, Refer, and Ranks modals
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const modalId = btn.getAttribute('data-close-modal');
+                const target = document.getElementById(modalId);
+                if (target) target.classList.add('hidden');
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                const playTab = document.querySelector('.nav-tab[data-tab="play"]');
+                if (playTab) playTab.classList.add('active');
+            });
+        });
+
+        const btnLoadMoreRanks = document.getElementById('btnLoadMoreRanks');
+        if (btnLoadMoreRanks) {
+            btnLoadMoreRanks.addEventListener('click', () => {
+                this.ranksShownCount = Math.min(2000, (this.ranksShownCount || 100) + 100);
+                this.renderRanksModal(this.ranksShownCount);
+            });
+        }
+
+        const btnClaimDaily = document.getElementById('btnClaimDaily');
+        if (btnClaimDaily) {
+            btnClaimDaily.addEventListener('click', () => {
+                const today = new Date().toISOString().slice(0, 10);
+                const lastClaim = localStorage.getItem('tetriblast_daily_claimed');
+                if (lastClaim === today) {
+                    this.showComboBanner('ALREADY CLAIMED');
+                    return;
+                }
+                localStorage.setItem('tetriblast_daily_claimed', today);
+                const dStreak = parseInt(localStorage.getItem('tetriblast_daily_streak') || '0', 10) + 1;
+                localStorage.setItem('tetriblast_daily_streak', Math.min(7, dStreak).toString());
+                const bal = parseInt(localStorage.getItem('tetriblast_blast') || '0', 10) + 100;
+                localStorage.setItem('tetriblast_blast', bal.toString());
+                this.rerollsLeft += 1;
+                this.updateRerollUI();
+                const balEl = document.getElementById('blastBalanceVal');
+                if (balEl) balEl.textContent = bal.toLocaleString();
+                const dEl = document.getElementById('dailyStreakVal');
+                if (dEl) dEl.textContent = `Day ${Math.min(7, dStreak)} / 7`;
+                const wEl = document.getElementById('weeklyStreakVal');
+                const wStreak = parseInt(localStorage.getItem('tetriblast_weekly_streak') || '1', 10);
+                if (wEl) wEl.textContent = `Week ${wStreak} (${Math.min(7, dStreak)}/7)`;
+                btnClaimDaily.disabled = true;
+                btnClaimDaily.textContent = 'CLAIMED';
+                this.audio.overdriveFanfare();
+                this.tgBridge.haptic('medium');
+            });
+        }
+
+        const btnClaimWeekly = document.getElementById('btnClaimWeekly');
+        if (btnClaimWeekly) {
+            btnClaimWeekly.addEventListener('click', () => {
+                const dStreak = parseInt(localStorage.getItem('tetriblast_daily_streak') || '0', 10);
+                if (dStreak < 7) {
+                    this.showComboBanner(`DAY ${dStreak}/7`);
+                    return;
+                }
+                const bal = parseInt(localStorage.getItem('tetriblast_blast') || '0', 10) + 500;
+                localStorage.setItem('tetriblast_blast', bal.toString());
+                const wStreak = parseInt(localStorage.getItem('tetriblast_weekly_streak') || '1', 10) + 1;
+                localStorage.setItem('tetriblast_weekly_streak', wStreak.toString());
+                localStorage.setItem('tetriblast_daily_streak', '0');
+                this.rerollsLeft += 2;
+                this.updateRerollUI();
+                const balEl = document.getElementById('blastBalanceVal');
+                if (balEl) balEl.textContent = bal.toLocaleString();
+                btnClaimWeekly.disabled = true;
+                btnClaimWeekly.textContent = 'CLAIMED';
+                this.audio.overdriveFanfare();
+            });
+        }
+
+        const btnWatchAd = document.getElementById('btnWatchAd');
+        if (btnWatchAd) {
+            btnWatchAd.addEventListener('click', () => {
+                const bal = parseInt(localStorage.getItem('tetriblast_blast') || '0', 10) + 50;
+                localStorage.setItem('tetriblast_blast', bal.toString());
+                const balEl = document.getElementById('blastBalanceVal');
+                if (balEl) balEl.textContent = bal.toLocaleString();
+                this.rerollsLeft++;
+                this.updateRerollUI();
+                this.audio.pickup();
+                this.showComboBanner('+1 REROLL!');
+            });
+        }
+
+        const btnTaskChannel = document.getElementById('btnTaskChannel');
+        if (btnTaskChannel) {
+            btnTaskChannel.addEventListener('click', () => {
+                const bal = parseInt(localStorage.getItem('tetriblast_blast') || '0', 10) + 200;
+                localStorage.setItem('tetriblast_blast', bal.toString());
+                const balEl = document.getElementById('blastBalanceVal');
+                if (balEl) balEl.textContent = bal.toLocaleString();
+                btnTaskChannel.disabled = true;
+                btnTaskChannel.textContent = 'DONE';
+                this.audio.overdriveFanfare();
+            });
+        }
+
+        const btnTaskInvite = document.getElementById('btnTaskInvite');
+        if (btnTaskInvite) {
+            btnTaskInvite.addEventListener('click', () => {
+                const bal = parseInt(localStorage.getItem('tetriblast_blast') || '0', 10) + 250;
+                localStorage.setItem('tetriblast_blast', bal.toString());
+                const balEl = document.getElementById('blastBalanceVal');
+                if (balEl) balEl.textContent = bal.toLocaleString();
+                btnTaskInvite.disabled = true;
+                btnTaskInvite.textContent = 'SHARED';
+                this.tgBridge.shareScore(this.score, this.bestScore);
+            });
+        }
+    }
+
+    updateSoundUI() {
+        document.getElementById('iconSoundOn').style.display = this.audio.muted ? 'none' : 'block';
+        document.getElementById('iconSoundOff').style.display = this.audio.muted ? 'block' : 'none';
+    }
+
+    toggleGravityMode() {
+        this.gravityMode = !this.gravityMode;
+        const btn = document.getElementById('btnGravityToggle');
+        const label = document.getElementById('gravityBtnLabel');
+
+        if (this.gravityMode) {
+            btn.classList.add('gravity-active');
+            label.textContent = 'GRAVITY: ON';
+            this.audio.rotate();
+            this.applyTetrisGravity();
+            this.checkAndClearLines();
+            this.evaluateBoardState();
+        } else {
+            btn.classList.remove('gravity-active');
+            label.textContent = 'GRAVITY: OFF';
+            this.audio.pickup();
+        }
+    }
+
+    saveUndoSnapshot() {
+        this.undoSnapshot = {
+            grid: this.grid.map(row => row.map(c => c ? { ...c } : null)),
+            tray: this.tray.map(p => p ? { ...p, matrix: p.matrix.map(r => [...r]) } : null),
+            score: this.score,
+            streak: this.streak,
+            linesCleared: this.linesCleared
+        };
+        this.updateUndoUI();
+    }
+
+    useUndo() {
+        if (this.gameOver || !this.undoSnapshot || this.undosLeft <= 0) return;
+        this.undosLeft--;
+        this.grid = this.undoSnapshot.grid;
+        this.tray = this.undoSnapshot.tray;
+        this.score = this.undoSnapshot.score;
+        this.displayedScore = this.score;
+        this.streak = this.undoSnapshot.streak;
+        this.linesCleared = this.undoSnapshot.linesCleared;
+        this.undoSnapshot = null;
+        this.tray.forEach((p, idx) => {
+            if (p) this.snapPieceBackToTray(idx);
+        });
+        this.audio.holdSwap();
+        this.updateHUD();
+        this.updateStreakUI();
+        this.updateUndoUI();
+        this.evaluateBoardState();
+    }
+
+    updateUndoUI() {
+        const btn = document.getElementById('btnUndo');
+        const label = document.getElementById('undoLabel');
+        if (!btn || !label) return;
+        label.textContent = `UNDO (${this.undosLeft})`;
+        btn.disabled = this.undosLeft <= 0 || !this.undoSnapshot;
+    }
+
+    showComboBanner(text) {
+        const el = document.getElementById('comboBanner');
+        if (!el) return;
+        el.textContent = text;
+        el.classList.add('show');
+        clearTimeout(this._bannerTimer);
+        this._bannerTimer = setTimeout(() => el.classList.remove('show'), 1100);
+    }
+
+    resize() {
+        const container = document.getElementById('stageContainer');
+        const rect = container.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        this.canvas.width = rect.width * dpr;
+        this.canvas.height = rect.height * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const w = rect.width;
+        const h = rect.height;
+
+        const maxBoardH = h * 0.69;
+        const maxBoardW = w - 12;
+        const boardSize = Math.floor(Math.min(maxBoardW, maxBoardH));
+        const cellSize = boardSize / this.GRID_SIZE;
+        const boardX = (w - boardSize) / 2;
+        const boardY = Math.max(4, (maxBoardH - boardSize) / 2 + 2);
+
+        const trayY = boardY + boardSize + 12;
+        const trayHeight = Math.max(92, h - trayY - 4);
+
+        const dockLeft = boardX - 6;
+        const dockWidth = boardSize + 12;
+        const holdW = Math.floor(dockWidth * 0.22);
+        const holdRect = { x: dockLeft, y: trayY, w: holdW, h: trayHeight };
+
+        const piecesAreaX = dockLeft + holdW + 6;
+        const piecesAreaW = dockWidth - holdW - 6;
+        const slotW = piecesAreaW / 3;
+
+        this.layout = {
+            width: w,
+            height: h,
+            boardX,
+            boardY,
+            boardSize,
+            cellSize,
+            trayY,
+            trayHeight,
+            holdRect,
+            slotCenters: [
+                { x: piecesAreaX + slotW * 0.5, y: trayY + trayHeight * 0.5 },
+                { x: piecesAreaX + slotW * 1.5, y: trayY + trayHeight * 0.5 },
+                { x: piecesAreaX + slotW * 2.5, y: trayY + trayHeight * 0.5 }
+            ]
+        };
+
+        this.tray.forEach((piece, idx) => {
+            if (piece && this.draggingIndex !== idx) {
+                piece.targetX = this.layout.slotCenters[idx].x;
+                piece.targetY = this.layout.slotCenters[idx].y;
+                piece.x = piece.targetX;
+                piece.y = piece.targetY;
+            }
+        });
+    }
+
+    startNewGame() {
+        this.grid = this.createEmptyGrid();
+        this.cellVisuals = this.createEmptyCellVisuals();
+        this.score = 0;
+        this.displayedScore = 0;
+        this.linesCleared = 0;
+        this.streak = 0;
+        this.maxStreak = 0;
+        this.gameOver = false;
+        this.draggingIndex = -1;
+        this.hoverPreview = null;
+        this.hintPlacement = null;
+        this.idleTimeMs = 0;
+
+        this.overdriveCharge = 0;
+        this.overdriveTurnsLeft = 0;
+        this.holdPiece = null;
+        this.holdUsedThisTurn = false;
+        this.rerollsLeft = 2 + (this.tgBridge.dailyBonus ? 1 : 0) + (this.tgBridge.referralBonus ? 1 : 0);
+        this.nextRerollScoreMilestone = 1000;
+        this.undoSnapshot = null;
+        this.undosLeft = 1;
+        this.blitzTimeRemaining = 90;
+
+        const timerCard = document.getElementById('timerCard');
+        timerCard.style.display = (this.getCurrentMode() === 'BLITZ 90s') ? 'block' : 'none';
+
+        this.particles = [];
+        this.shockwaves = [];
+        this.laserBeams = [];
+        this.floatingTexts = [];
+
+        document.getElementById('gameOverModal').classList.add('hidden');
+        this.updateHUD();
+        this.updateOverdriveUI();
+        this.updateStreakUI();
+        this.updateRerollUI();
+        this.updateUndoUI();
+        this.spawnTrayBatch(true);
+    }
+
+    createPieceFromTemplate(tpl, slotIndex, isInitial = false) {
+        let mat = tpl.matrix.map(row => [...row]);
+        const rots = Math.floor(Math.random() * 4);
+        for (let k = 0; k < rots; k++) mat = rotateMatrixCW(mat);
+
+        const isBomb = tpl.id === 'BOMB';
+        let laserCell = null;
+        if (!isBomb && Math.random() < 0.16) {
+            const activeCoords = [];
+            for (let r = 0; r < mat.length; r++) {
+                for (let c = 0; c < mat[r].length; c++) {
+                    if (mat[r][c]) activeCoords.push({ r, c });
+                }
+            }
+            if (activeCoords.length > 0) {
+                laserCell = activeCoords[Math.floor(Math.random() * activeCoords.length)];
+            }
+        }
+
+        const slot = this.layout.slotCenters[slotIndex] || { x: 150, y: 450 };
+        const isGoldOverdrive = this.overdriveTurnsLeft > 0;
+
+        return {
+            id: tpl.id,
+            color: isBomb ? 'bomb' : (isGoldOverdrive ? 'gold' : tpl.color),
+            matrix: mat,
+            isBomb,
+            laserCell,
+            isOverdrivePiece: isGoldOverdrive,
+            slotIndex,
+            x: slot.x,
+            y: slot.y + (isInitial ? 36 : 60),
+            targetX: slot.x,
+            targetY: slot.y,
+            scale: 0.1,
+            targetScale: 0.52
+        };
+    }
+
+    pickWeightedShape() {
+        const filledCount = this.grid.flat().filter(Boolean).length;
+        if (filledCount >= 32 && Math.random() < 0.12) {
+            return {
+                id: 'BOMB',
+                color: 'bomb',
+                matrix: Math.random() < 0.5 ? [[1]] : [[1,1],[1,1]]
+            };
+        }
+
+        const totalWeight = SHAPE_TEMPLATES.reduce((sum, s) => sum + s.weight, 0);
+        let r = Math.random() * totalWeight;
+        for (const tpl of SHAPE_TEMPLATES) {
+            r -= tpl.weight;
+            if (r <= 0) return tpl;
+        }
+        return SHAPE_TEMPLATES[0];
+    }
+
+    spawnTrayBatch(isInitial = false) {
+        if (this.overdriveTurnsLeft > 0) {
+            this.overdriveTurnsLeft--;
+            this.updateOverdriveUI();
+        }
+
+        for (let i = 0; i < 3; i++) {
+            const tpl = this.pickWeightedShape();
+            this.tray[i] = this.createPieceFromTemplate(tpl, i, isInitial);
+        }
+        this.holdUsedThisTurn = false;
+        this.evaluateBoardState();
+    }
+
+    useReroll() {
+        if (this.gameOver || this.rerollsLeft <= 0 || this.draggingIndex !== -1) return;
+        this.rerollsLeft--;
+        this.updateRerollUI();
+        this.audio.overdriveFanfare();
+        this.tgBridge.haptic('medium');
+        this.idleTimeMs = 0;
+        this.hintPlacement = null;
+
+        for (let i = 0; i < 3; i++) {
+            if (this.tray[i] !== null) {
+                const tpl = this.pickWeightedShape();
+                this.tray[i] = this.createPieceFromTemplate(tpl, i, false);
+            }
+        }
+        this.evaluateBoardState();
+    }
+
+    swapWithHold(trayIndex) {
+        if (this.gameOver || this.holdUsedThisTurn) {
+            this.audio.invalidDrop();
+            return;
+        }
+        const incoming = this.tray[trayIndex];
+        if (!incoming) return;
+
+        this.audio.holdSwap();
+        this.tgBridge.haptic('light');
+        this.holdUsedThisTurn = true;
+        this.idleTimeMs = 0;
+        this.hintPlacement = null;
+
+        if (this.holdPiece === null) {
+            this.holdPiece = incoming;
+            this.tray[trayIndex] = null;
+            if (this.tray.every(p => p === null)) {
+                this.spawnTrayBatch(false);
+            }
+        } else {
+            const previouslyHeld = this.holdPiece;
+            this.holdPiece = incoming;
+            previouslyHeld.slotIndex = trayIndex;
+            previouslyHeld.targetX = this.layout.slotCenters[trayIndex].x;
+            previouslyHeld.targetY = this.layout.slotCenters[trayIndex].y;
+            previouslyHeld.x = this.layout.holdRect.x + this.layout.holdRect.w / 2;
+            previouslyHeld.y = this.layout.holdRect.y + this.layout.holdRect.h / 2;
+            previouslyHeld.scale = 0.35;
+            previouslyHeld.targetScale = 0.52;
+            this.tray[trayIndex] = previouslyHeld;
+        }
+
+        this.evaluateBoardState();
+    }
+
+    rotatePieceAt(index) {
+        const piece = this.tray[index];
+        if (!piece || this.gameOver) return;
+        const oldRows = piece.matrix.length;
+        piece.matrix = rotateMatrixCW(piece.matrix);
+        if (piece.laserCell) {
+            piece.laserCell = {
+                r: piece.laserCell.c,
+                c: oldRows - 1 - piece.laserCell.r
+            };
+        }
+        piece.scale = 0.68;
+        this.audio.rotate();
+        this.tgBridge.haptic('light');
+        this.idleTimeMs = 0;
+        this.hintPlacement = null;
+        this.evaluateBoardState();
+    }
+
+    rotateAvailableTrayPieces() {
+        if (this.gameOver) return;
+        let rotatedAny = false;
+        for (let i = 0; i < 3; i++) {
+            if (this.tray[i] && i !== this.draggingIndex) {
+                const oldRows = this.tray[i].matrix.length;
+                this.tray[i].matrix = rotateMatrixCW(this.tray[i].matrix);
+                if (this.tray[i].laserCell) {
+                    this.tray[i].laserCell = {
+                        r: this.tray[i].laserCell.c,
+                        c: oldRows - 1 - this.tray[i].laserCell.r
+                    };
+                }
+                this.tray[i].scale = 0.68;
+                rotatedAny = true;
+            }
+        }
+        if (rotatedAny) {
+            this.audio.rotate();
+            this.tgBridge.haptic('light');
+            this.idleTimeMs = 0;
+            this.hintPlacement = null;
+            this.evaluateBoardState();
+        }
+    }
+
+    getCanvasCoords(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        return {
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top
+        };
+    }
+
+    bindPointerEvents() {
+        this.canvas.addEventListener('pointerdown', (e) => {
+            if (this.gameOver) return;
+            this.audio.init();
+            this.idleTimeMs = 0;
+            this.hintPlacement = null;
+
+            const pos = this.getCanvasCoords(e);
+            this.pointerDownPos = pos;
+            this.pointerCurrentPos = pos;
+            this.dragMoved = false;
+
+            const { holdRect, trayY, slotCenters } = this.layout;
+            if (pos.y >= trayY - 16) {
+                if (pos.x <= holdRect.x + holdRect.w + 4) {
+                    const firstAvailable = this.tray.findIndex(p => p !== null);
+                    if (firstAvailable !== -1) this.swapWithHold(firstAvailable);
+                    return;
+                }
+
+                let bestSlot = -1;
+                let bestDist = Infinity;
+                slotCenters.forEach((sc, idx) => {
+                    const d = Math.abs(pos.x - sc.x);
+                    if (d < bestDist) {
+                        bestDist = d;
+                        bestSlot = idx;
+                    }
+                });
+
+                if (bestSlot !== -1 && this.tray[bestSlot]) {
+                    this.draggingIndex = bestSlot;
+                    this.lastHoverCell = { r: -1, c: -1 };
+                    this.canvas.setPointerCapture(e.pointerId);
+                    this.audio.pickup();
+                    this.tgBridge.haptic('light');
+                    this.updateDragTarget(pos, e.pointerType);
+                }
+            }
+        });
+
+        this.canvas.addEventListener('pointermove', (e) => {
+            if (this.draggingIndex === -1) return;
+            this.idleTimeMs = 0;
+            const pos = this.getCanvasCoords(e);
+            this.pointerCurrentPos = pos;
+
+            const dist = Math.hypot(pos.x - this.pointerDownPos.x, pos.y - this.pointerDownPos.y);
+            if (dist > 8) this.dragMoved = true;
+
+            this.updateDragTarget(pos, e.pointerType);
+        });
+
+        const endDrag = (e) => {
+            if (this.draggingIndex === -1) return;
+            const idx = this.draggingIndex;
+            const piece = this.tray[idx];
+            const pos = this.pointerCurrentPos || this.pointerDownPos;
+
+            const { holdRect } = this.layout;
+            const droppedInHold = pos &&
+                pos.x >= holdRect.x - 10 && pos.x <= holdRect.x + holdRect.w + 10 &&
+                pos.y >= holdRect.y - 10 && pos.y <= holdRect.y + holdRect.h + 10;
+
+            if (!this.dragMoved) {
+                this.rotatePieceAt(idx);
+                this.snapPieceBackToTray(idx);
+            } else if (droppedInHold) {
+                this.snapPieceBackToTray(idx);
+                this.swapWithHold(idx);
+            } else if (this.hoverPreview && piece) {
+                this.placePieceOnBoard(idx, this.hoverPreview.r, this.hoverPreview.c);
+            } else if (piece) {
+                this.audio.invalidDrop();
+                this.snapPieceBackToTray(idx);
+            }
+
+            this.draggingIndex = -1;
+            this.hoverPreview = null;
+            if (e && e.pointerId !== undefined && this.canvas.hasPointerCapture(e.pointerId)) {
+                this.canvas.releasePointerCapture(e.pointerId);
+            }
+        };
+
+        this.canvas.addEventListener('pointerup', endDrag);
+        this.canvas.addEventListener('pointercancel', endDrag);
+    }
+
+    bindKeyboardEvents() {
+        window.addEventListener('keydown', (e) => {
+            this.idleTimeMs = 0;
+            if (e.code === 'KeyR' || e.code === 'Space') {
+                e.preventDefault();
+                if (this.draggingIndex !== -1) {
+                    this.rotatePieceAt(this.draggingIndex);
+                    if (this.pointerCurrentPos) this.updateDragTarget(this.pointerCurrentPos, 'mouse');
+                } else {
+                    this.rotateAvailableTrayPieces();
+                }
+            } else if (e.code === 'KeyC' || e.code === 'ShiftLeft') {
+                const idx = this.draggingIndex !== -1 ? this.draggingIndex : this.tray.findIndex(p => p !== null);
+                if (idx !== -1) {
+                    if (this.draggingIndex !== -1) {
+                        this.draggingIndex = -1;
+                        this.hoverPreview = null;
+                    }
+                    this.swapWithHold(idx);
+                }
+            } else if (e.code === 'KeyG') {
+                this.toggleGravityMode();
+            } else if (e.code === 'KeyM') {
+                this.audio.toggleMute();
+                this.updateSoundUI();
+            }
+        });
+    }
+
+    snapPieceBackToTray(idx) {
+        const piece = this.tray[idx];
+        if (!piece) return;
+        piece.targetX = this.layout.slotCenters[idx].x;
+        piece.targetY = this.layout.slotCenters[idx].y;
+        piece.targetScale = 0.52;
+    }
+
+    updateDragTarget(pos, pointerType) {
+        const piece = this.tray[this.draggingIndex];
+        if (!piece) return;
+
+        const liftY = pointerType === 'touch' ? this.layout.cellSize * 1.85 : this.layout.cellSize * 0.75;
+        piece.targetX = pos.x;
+        piece.targetY = pos.y - liftY;
+        piece.targetScale = 0.96;
+
+        const rows = piece.matrix.length;
+        const cols = piece.matrix[0].length;
+        const topLeftX = piece.targetX - (cols * this.layout.cellSize) / 2;
+        const topLeftY = piece.targetY - (rows * this.layout.cellSize) / 2;
+
+        const gridC = Math.round((topLeftX - this.layout.boardX) / this.layout.cellSize);
+        const gridR = Math.round((topLeftY - this.layout.boardY) / this.layout.cellSize);
+
+        if (this.canPlace(piece.matrix, gridR, gridC)) {
+            if (this.lastHoverCell.r !== gridR || this.lastHoverCell.c !== gridC) {
+                this.audio.snapTick();
+                this.lastHoverCell = { r: gridR, c: gridC };
+            }
+            const clearInfo = this.simulateClears(piece, gridR, gridC);
+            this.hoverPreview = {
+                r: gridR,
+                c: gridC,
+                clearRows: clearInfo.rows,
+                clearCols: clearInfo.cols,
+                bombCells: clearInfo.bombCells,
+                colorKey: piece.color
+            };
+        } else {
+            this.lastHoverCell = { r: -1, c: -1 };
+            this.hoverPreview = null;
+        }
+    }
+
+    canPlace(matrix, startR, startC) {
+        for (let r = 0; r < matrix.length; r++) {
+            for (let c = 0; c < matrix[r].length; c++) {
+                if (!matrix[r][c]) continue;
+                const br = startR + r;
+                const bc = startC + c;
+                if (br < 0 || br >= this.GRID_SIZE || bc < 0 || bc >= this.GRID_SIZE) return false;
+                if (this.grid[br][bc] !== null) return false;
+            }
+        }
+        return true;
+    }
+
+    simulateClears(piece, startR, startC) {
+        if (piece.isBomb) {
+            const bombCells = [];
+            const minR = Math.max(0, startR - 1);
+            const maxR = Math.min(this.GRID_SIZE - 1, startR + piece.matrix.length);
+            const minC = Math.max(0, startC - 1);
+            const maxC = Math.min(this.GRID_SIZE - 1, startC + piece.matrix[0].length);
+            for (let r = minR; r <= maxR; r++) {
+                for (let c = minC; c <= maxC; c++) {
+                    bombCells.push({ r, c });
+                }
+            }
+            return { rows: [], cols: [], bombCells };
+        }
+
+        const temp = this.grid.map(row => [...row]);
+        for (let r = 0; r < piece.matrix.length; r++) {
+            for (let c = 0; c < piece.matrix[r].length; c++) {
+                if (piece.matrix[r][c]) {
+                    temp[startR + r][startC + c] = { color: piece.color, special: 'none' };
+                }
+            }
+        }
+
+        const rows = [];
+        const cols = [];
+        for (let r = 0; r < this.GRID_SIZE; r++) {
+            if (temp[r].every(cell => cell !== null)) rows.push(r);
+        }
+        for (let c = 0; c < this.GRID_SIZE; c++) {
+            let full = true;
+            for (let r = 0; r < this.GRID_SIZE; r++) {
+                if (temp[r][c] === null) { full = false; break; }
+            }
+            if (full) cols.push(c);
+        }
+
+        return { rows, cols, bombCells: [] };
+    }
+
+    placePieceOnBoard(trayIndex, startR, startC) {
+        const piece = this.tray[trayIndex];
+        if (!piece) return;
+
+        this.saveUndoSnapshot();
+        this.tray[trayIndex] = null;
+        this.idleTimeMs = 0;
+        this.hintPlacement = null;
+
+        if (piece.isBomb) {
+            this.detonateBomb(piece, startR, startC);
+            if (this.tray.every(slot => slot === null)) this.spawnTrayBatch(false);
+            else this.evaluateBoardState();
+            return;
+        }
+
+        let placedCells = 0;
+        for (let r = 0; r < piece.matrix.length; r++) {
+            for (let c = 0; c < piece.matrix[r].length; c++) {
+                if (!piece.matrix[r][c]) continue;
+                const br = startR + r;
+                const bc = startC + c;
+                const isLaser = piece.laserCell && piece.laserCell.r === r && piece.laserCell.c === c;
+                this.grid[br][bc] = {
+                    color: piece.color,
+                    special: isLaser ? 'laser' : 'none'
+                };
+                this.cellVisuals[br][bc].scale = 1.25;
+                this.cellVisuals[br][bc].flash = 0.7;
+                placedCells++;
+            }
+        }
+
+        this.audio.placeBlock();
+        this.tgBridge.haptic('light');
+        const mult = piece.isOverdrivePiece ? 2 : 1;
+        this.addScore(placedCells * 10 * mult);
+
+        if (this.gravityMode) {
+            this.applyTetrisGravity();
+        }
+
+        const clearedCount = this.checkAndClearLines(mult);
+
+        if (clearedCount === 0) {
+            this.streak = 0;
+            this.updateStreakUI();
+            this.maybeSpawnMultiplierGem();
+        }
+
+        if (this.tray.every(slot => slot === null)) {
+            this.spawnTrayBatch(false);
+        } else {
+            this.evaluateBoardState();
+        }
+    }
+
+    detonateBomb(piece, startR, startC) {
+        const minR = Math.max(0, startR - 1);
+        const maxR = Math.min(this.GRID_SIZE - 1, startR + piece.matrix.length);
+        const minC = Math.max(0, startC - 1);
+        const maxC = Math.min(this.GRID_SIZE - 1, startC + piece.matrix[0].length);
+
+        let blastedCount = 0;
+        const centerX = this.layout.boardX + ((minC + maxC + 1) / 2) * this.layout.cellSize;
+        const centerY = this.layout.boardY + ((minR + maxR + 1) / 2) * this.layout.cellSize;
+
+        for (let r = minR; r <= maxR; r++) {
+            for (let c = minC; c <= maxC; c++) {
+                if (this.grid[r][c] !== null) {
+                    this.spawnTileParticles(r, c, this.grid[r][c].color, 8);
+                    this.grid[r][c] = null;
+                    blastedCount++;
+                } else {
+                    this.spawnTileParticles(r, c, 'bomb', 3);
+                }
+            }
+        }
+
+        this.audio.bombExplosion();
+        this.tgBridge.haptic('heavy');
+        this.triggerShake(14);
+        this.shockwaves.push({
+            x: centerX,
+            y: centerY,
+            radius: 12,
+            maxRadius: this.layout.cellSize * 3.2,
+            alpha: 0.95,
+            color: '#ff5722'
+        });
+
+        const earned = 120 + blastedCount * 35;
+        this.addScore(earned);
+        this.chargeOverdrive(18);
+
+        this.floatingTexts.push({
+            text: `BOMB BLAST! +${earned}`,
+            x: centerX,
+            y: centerY,
+            vy: -1.6,
+            life: 1,
+            scale: 1.22,
+            color: '#ff8a65'
+        });
+
+        if (this.gravityMode) {
+            this.applyTetrisGravity();
+            this.checkAndClearLines();
+        }
+    }
+
+    maybeSpawnMultiplierGem() {
+        const candidates = [];
+        for (let r = 0; r < this.GRID_SIZE; r++) {
+            for (let c = 0; c < this.GRID_SIZE; c++) {
+                if (this.grid[r][c] && this.grid[r][c].special === 'none') {
+                    candidates.push({ r, c });
+                }
+            }
+        }
+        if (candidates.length >= 6 && Math.random() < 0.24) {
+            const pick = candidates[Math.floor(Math.random() * candidates.length)];
+            this.grid[pick.r][pick.c].special = 'gem2x';
+            this.cellVisuals[pick.r][pick.c].scale = 1.3;
+        }
+    }
+
+    applyTetrisGravity() {
+        let anyFell = false;
+        for (let c = 0; c < this.GRID_SIZE; c++) {
+            let writeRow = this.GRID_SIZE - 1;
+            for (let r = this.GRID_SIZE - 1; r >= 0; r--) {
+                if (this.grid[r][c] !== null) {
+                    const cellObj = this.grid[r][c];
+                    if (r !== writeRow) {
+                        const dropDist = (writeRow - r) * this.layout.cellSize;
+                        this.grid[writeRow][c] = cellObj;
+                        this.grid[r][c] = null;
+                        this.cellVisuals[writeRow][c].offsetY = -dropDist;
+                        anyFell = true;
+                    }
+                    writeRow--;
+                }
+            }
+        }
+        if (anyFell) this.audio.gravityDrop();
+    }
+
+    checkAndClearLines(baseMultiplier = 1) {
+        const fullRows = new Set();
+        const fullCols = new Set();
+
+        for (let r = 0; r < this.GRID_SIZE; r++) {
+            if (this.grid[r].every(cell => cell !== null)) fullRows.add(r);
+        }
+        for (let c = 0; c < this.GRID_SIZE; c++) {
+            let full = true;
+            for (let r = 0; r < this.GRID_SIZE; r++) {
+                if (this.grid[r][c] === null) { full = false; break; }
+            }
+            if (full) fullCols.add(c);
+        }
+
+        if (fullRows.size === 0 && fullCols.size === 0) return 0;
+
+        let triggeredLaser = false;
+        const scanQueue = [];
+        fullRows.forEach(r => { for (let c = 0; c < this.GRID_SIZE; c++) scanQueue.push({ r, c }); });
+        fullCols.forEach(c => { for (let r = 0; r < this.GRID_SIZE; r++) scanQueue.push({ r, c }); });
+
+        const visitedLasers = new Set();
+        while (scanQueue.length > 0) {
+            const { r, c } = scanQueue.pop();
+            const key = `${r},${c}`;
+            if (visitedLasers.has(key)) continue;
+            visitedLasers.add(key);
+
+            const cell = this.grid[r][c];
+            if (cell && cell.special === 'laser') {
+                triggeredLaser = true;
+                fullRows.add(r);
+                fullCols.add(c);
+                this.laserBeams.push({
+                    x: this.layout.boardX + (c + 0.5) * this.layout.cellSize,
+                    y: this.layout.boardY + (r + 0.5) * this.layout.cellSize,
+                    life: 1
+                });
+                for (let cc = 0; cc < this.GRID_SIZE; cc++) scanQueue.push({ r, c: cc });
+                for (let rr = 0; rr < this.GRID_SIZE; rr++) scanQueue.push({ r: rr, c });
+            }
+        }
+
+        const totalLines = fullRows.size + fullCols.size;
+        this.streak++;
+        this.maxStreak = Math.max(this.maxStreak, this.streak);
+        this.linesCleared += totalLines;
+        this.updateStreakUI();
+
+        const toClear = new Map();
+        let gemMultiplier = 1;
+
+        fullRows.forEach(r => {
+            for (let c = 0; c < this.GRID_SIZE; c++) {
+                if (this.grid[r][c]) toClear.set(`${r},${c}`, { r, c, cell: this.grid[r][c] });
+            }
+        });
+        fullCols.forEach(c => {
+            for (let r = 0; r < this.GRID_SIZE; r++) {
+                if (this.grid[r][c]) toClear.set(`${r},${c}`, { r, c, cell: this.grid[r][c] });
+            }
+        });
+
+        let avgX = 0, avgY = 0;
+        toClear.forEach(({ r, c, cell }) => {
+            if (cell.special === 'gem2x') gemMultiplier *= 2;
+            const cx = this.layout.boardX + (c + 0.5) * this.layout.cellSize;
+            const cy = this.layout.boardY + (r + 0.5) * this.layout.cellSize;
+            avgX += cx;
+            avgY += cy;
+            this.spawnTileParticles(r, c, cell.color, 6);
+            this.grid[r][c] = null;
+        });
+
+        avgX /= Math.max(1, toClear.size);
+        avgY /= Math.max(1, toClear.size);
+
+        const isBoardEmpty = this.grid.every(row => row.every(cell => cell === null));
+        const finalMult = baseMultiplier * gemMultiplier * (this.overdriveTurnsLeft > 0 ? 2 : 1);
+
+        const lineBonus = totalLines * 100 * totalLines;
+        const streakBonus = this.streak > 1 ? (this.streak - 1) * 75 : 0;
+        const allClearBonus = isBoardEmpty ? 1000 : 0;
+        const earned = (lineBonus + streakBonus + allClearBonus) * finalMult;
+        this.addScore(earned);
+
+        this.chargeOverdrive(totalLines * 18 + (this.streak * 6) + (gemMultiplier > 1 ? 20 : 0));
+
+        if (this.getCurrentMode() === 'BLITZ 90s' && totalLines >= 2) {
+            const bonusSec = totalLines * 2;
+            this.blitzTimeRemaining = Math.min(99, this.blitzTimeRemaining + bonusSec);
+            this.floatingTexts.push({
+                text: `+${bonusSec}s TIME!`,
+                x: avgX,
+                y: avgY - 28,
+                vy: -1.3,
+                life: 1,
+                scale: 1.0,
+                color: '#38f9d7'
+            });
+        }
+
+        if (triggeredLaser) this.audio.laserBlast();
+        this.audio.clearLines(totalLines, this.streak);
+        this.tgBridge.haptic('medium');
+        this.triggerShake(Math.min(14, 4 + totalLines * 2.5));
+
+        this.shockwaves.push({
+            x: avgX,
+            y: avgY,
+            radius: 10,
+            maxRadius: this.layout.boardSize * 0.65,
+            alpha: 0.85,
+            color: gemMultiplier > 1 ? '#ffd600' : '#00e5ff'
+        });
+
+        let label = `+${earned}`;
+        if (isBoardEmpty) label = `ALL CLEAR! +${earned}`;
+        else if (triggeredLaser) label = `LASER CROSS! +${earned}`;
+        else if (gemMultiplier > 1) label = `2X GEM BLAST! +${earned}`;
+        else if (totalLines >= 3) label = `MEGA x${totalLines}! +${earned}`;
+        else if (totalLines === 2) label = `DOUBLE! +${earned}`;
+        else if (this.streak >= 2) label = `STREAK x${this.streak}! +${earned}`;
+
+        if (isBoardEmpty || triggeredLaser || gemMultiplier > 1 || totalLines >= 2 || this.streak >= 3) {
+            this.showComboBanner(label.replace(/\s*\+\d+$/, ''));
+        }
+
+        this.floatingTexts.push({
+            text: label,
+            x: avgX,
+            y: avgY,
+            vy: -1.65,
+            life: 1,
+            scale: totalLines >= 2 || isBoardEmpty || triggeredLaser ? 1.24 : 1.05,
+            color: isBoardEmpty || gemMultiplier > 1 ? '#ffd600' : '#ffffff'
+        });
+
+        if (this.gravityMode && !isBoardEmpty) {
+            this.applyTetrisGravity();
+            setTimeout(() => {
+                if (!this.gameOver) this.checkAndClearLines(baseMultiplier);
+            }, 180);
+        }
+
+        return totalLines;
+    }
+
+    chargeOverdrive(amount) {
+        if (this.overdriveTurnsLeft > 0) return;
+        this.overdriveCharge = Math.min(100, this.overdriveCharge + amount);
+        if (this.overdriveCharge >= 100) {
+            this.overdriveCharge = 0;
+            this.overdriveTurnsLeft = 3;
+            this.audio.overdriveFanfare();
+            this.tgBridge.haptic('heavy');
+            this.triggerShake(10);
+            this.floatingTexts.push({
+                text: 'OVERDRIVE MODE! 2X GOLD!',
+                x: this.layout.boardX + this.layout.boardSize / 2,
+                y: this.layout.boardY + this.layout.boardSize / 2,
+                vy: -1.1,
+                life: 1.3,
+                scale: 1.3,
+                color: '#ffd600'
+            });
+            this.tray.forEach(p => {
+                if (p && !p.isBomb) {
+                    p.color = 'gold';
+                    p.isOverdrivePiece = true;
+                }
+            });
+        }
+        this.updateOverdriveUI();
+    }
+
+    updateOverdriveUI() {
+        const wrap = document.getElementById('overdriveWrap');
+        const fill = document.getElementById('overdriveFill');
+        const label = document.getElementById('overdriveLabel');
+
+        if (this.overdriveTurnsLeft > 0) {
+            wrap.classList.add('active-overdrive');
+            fill.style.width = `${(this.overdriveTurnsLeft / 3) * 100}%`;
+            label.textContent = `⚡ OVERDRIVE ACTIVE (${this.overdriveTurnsLeft} WAVES LEFT) ⚡`;
+        } else {
+            wrap.classList.remove('active-overdrive');
+            fill.style.width = `${this.overdriveCharge}%`;
+            label.textContent = `OVERDRIVE CHARGE: ${Math.round(this.overdriveCharge)}%`;
+        }
+    }
+
+    spawnTileParticles(r, c, colorKey, count) {
+        const pal = this.getCurrentTheme().palette[colorKey] || this.getCurrentTheme().palette.cyan;
+        const cx = this.layout.boardX + (c + 0.5) * this.layout.cellSize;
+        const cy = this.layout.boardY + (r + 0.5) * this.layout.cellSize;
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 1.8 + Math.random() * 4.8;
+            this.particles.push({
+                x: cx,
+                y: cy,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed - 1.2,
+                size: 4 + Math.random() * 5,
+                color: i % 2 === 0 ? pal.main : pal.light,
+                life: 1,
+                decay: 0.022 + Math.random() * 0.015
+            });
+        }
+    }
+
+    findAllValidPlacements() {
+        const validMoves = [];
+        for (let idx = 0; idx < 3; idx++) {
+            const piece = this.tray[idx];
+            if (!piece) continue;
+            let testMat = piece.matrix;
+            for (let rot = 0; rot < 4; rot++) {
+                for (let r = 0; r < this.GRID_SIZE; r++) {
+                    for (let c = 0; c < this.GRID_SIZE; c++) {
+                        if (this.canPlace(testMat, r, c)) {
+                            validMoves.push({ trayIndex: idx, matrix: testMat, r, c, color: piece.color });
+                        }
+                    }
+                }
+                testMat = rotateMatrixCW(testMat);
+            }
+        }
+        return validMoves;
+    }
+
+    evaluateBoardState() {
+        const remaining = this.tray.filter(p => p !== null);
+        if (remaining.length === 0) return;
+
+        const validMoves = this.findAllValidPlacements();
+        this.validMovesCount = validMoves.length;
+        this.hintPlacement = validMoves.length > 0 ? validMoves[0] : null;
+
+        let holdCanFit = false;
+        if (!this.holdUsedThisTurn) {
+            if (this.holdPiece === null && remaining.length > 1) {
+                holdCanFit = true;
+            } else if (this.holdPiece !== null) {
+                let testMat = this.holdPiece.matrix;
+                for (let rot = 0; rot < 4; rot++) {
+                    for (let r = 0; r < this.GRID_SIZE; r++) {
+                        for (let c = 0; c < this.GRID_SIZE; c++) {
+                            if (this.canPlace(testMat, r, c)) holdCanFit = true;
+                        }
+                    }
+                    testMat = rotateMatrixCW(testMat);
+                }
+            }
+        }
+
+        if (validMoves.length === 0 && !holdCanFit) {
+            if (this.getCurrentMode() === 'ZEN') {
+                this.triggerZenRescue();
+            } else {
+                this.triggerGameOver('NO MOVES LEFT', 'No remaining blocks can fit on the board.');
+            }
+        }
+    }
+
+    triggerZenRescue() {
+        const rowCounts = this.grid.map((row, r) => ({
+            r,
+            count: row.filter(Boolean).length
+        })).sort((a, b) => b.count - a.count);
+
+        const rowsToClear = rowCounts.slice(0, 3).map(x => x.r);
+        rowsToClear.forEach(r => {
+            for (let c = 0; c < this.GRID_SIZE; c++) {
+                if (this.grid[r][c]) {
+                    this.spawnTileParticles(r, c, this.grid[r][c].color, 5);
+                    this.grid[r][c] = null;
+                }
+            }
+        });
+
+        this.streak = 0;
+        this.updateStreakUI();
+        this.audio.overdriveFanfare();
+        this.floatingTexts.push({
+            text: 'ZEN BREATHE — ROWS CLEARED',
+            x: this.layout.boardX + this.layout.boardSize / 2,
+            y: this.layout.boardY + this.layout.boardSize / 2,
+            vy: -1.0,
+            life: 1.4,
+            scale: 1.1,
+            color: '#64ffda'
+        });
+        this.evaluateBoardState();
+    }
+
+    triggerGameOver(headline, subtitle) {
+        this.gameOver = true;
+        this.audio.gameOver();
+        this.tgBridge.haptic('heavy');
+        document.getElementById('modalHeadline').textContent = headline;
+        document.getElementById('modalSub').textContent = subtitle;
+        document.getElementById('finalScore').textContent = this.score.toLocaleString();
+        document.getElementById('finalBest').textContent = this.bestScore.toLocaleString();
+        document.getElementById('finalLines').textContent = this.linesCleared;
+        document.getElementById('finalStreak').textContent = this.maxStreak;
+        setTimeout(() => {
+            document.getElementById('gameOverModal').classList.remove('hidden');
+        }, 420);
+    }
+
+    addScore(points) {
+        this.score += points;
+        if (this.score > this.bestScore) {
+            this.bestScore = this.score;
+            localStorage.setItem('tetriblast_best', this.bestScore.toString());
+        }
+        while (this.score >= this.nextRerollScoreMilestone) {
+            this.rerollsLeft++;
+            this.nextRerollScoreMilestone += 1000;
+            this.updateRerollUI();
+        }
+        const scoreEl = document.getElementById('scoreDisplay');
+        scoreEl.classList.remove('bump');
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add('bump');
+        setTimeout(() => scoreEl.classList.remove('bump'), 160);
+    }
+
+    updateHUD() {
+        document.getElementById('scoreDisplay').textContent = Math.round(this.displayedScore).toLocaleString();
+        document.getElementById('bestDisplay').textContent = this.bestScore.toLocaleString();
+    }
+
+    updateRerollUI() {
+        const btn = document.getElementById('btnReroll');
+        const label = document.getElementById('rerollLabel');
+        if (!btn || !label) return;
+        label.textContent = `REROLL (${this.rerollsLeft})`;
+        btn.disabled = this.rerollsLeft <= 0;
+    }
+
+    updateStreakUI() {
+        const badge = document.getElementById('streakBadge');
+        const text = document.getElementById('streakText');
+        if (!badge || !text) return;
+        text.textContent = `x${this.streak}`;
+        if (this.streak >= 1) badge.classList.add('lit');
+        else badge.classList.remove('lit');
+    }
+
+    triggerShake(intensity) {
+        this.shakeIntensity = intensity;
+        this.shakeTime = 240;
+    }
+
+    update(dt) {
+        this.animClock += dt * 0.005;
+
+        if (!this.gameOver && this.getCurrentMode() === 'BLITZ 90s') {
+            this.blitzTimeRemaining = Math.max(0, this.blitzTimeRemaining - dt / 1000);
+            const tEl = document.getElementById('timerDisplay');
+            if (tEl) {
+                tEl.textContent = `${Math.ceil(this.blitzTimeRemaining)}s`;
+                if (this.blitzTimeRemaining <= 12) tEl.classList.add('timer-urgent');
+                else tEl.classList.remove('timer-urgent');
+            }
+
+            if (this.blitzTimeRemaining <= 0) {
+                this.triggerGameOver('TIME UP!', '90-second Blitz sprint complete!');
+            }
+        }
+
+        if (!this.gameOver && this.draggingIndex === -1) {
+            this.idleTimeMs += dt;
+        }
+
+        if (this.displayedScore < this.score) {
+            const diff = this.score - this.displayedScore;
+            this.displayedScore += Math.max(1, diff * 0.22);
+            if (this.displayedScore > this.score) this.displayedScore = this.score;
+            this.updateHUD();
+        }
+
+        if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+
+        for (let r = 0; r < this.GRID_SIZE; r++) {
+            for (let c = 0; c < this.GRID_SIZE; c++) {
+                const vis = this.cellVisuals[r][c];
+                vis.scale += (1 - vis.scale) * 0.22;
+                vis.offsetY += (0 - vis.offsetY) * 0.26;
+                if (vis.flash > 0) vis.flash = Math.max(0, vis.flash - dt * 0.003);
+            }
+        }
+
+        for (let i = 0; i < 3; i++) {
+            const p = this.tray[i];
+            if (!p) continue;
+            const stiffness = (this.draggingIndex === i) ? 0.46 : 0.24;
+            p.x += (p.targetX - p.x) * stiffness;
+            p.y += (p.targetY - p.y) * stiffness;
+            p.scale += (p.targetScale - p.scale) * 0.25;
+        }
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const pt = this.particles[i];
+            pt.x += pt.vx;
+            pt.y += pt.vy;
+            pt.vy += 0.18;
+            pt.life -= pt.decay;
+            if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+
+        for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+            const sw = this.shockwaves[i];
+            sw.radius += (sw.maxRadius - sw.radius) * 0.14;
+            sw.alpha -= 0.032;
+            if (sw.alpha <= 0) this.shockwaves.splice(i, 1);
+        }
+
+        for (let i = this.laserBeams.length - 1; i >= 0; i--) {
+            this.laserBeams[i].life -= 0.045;
+            if (this.laserBeams[i].life <= 0) this.laserBeams.splice(i, 1);
+        }
+
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            const ft = this.floatingTexts[i];
+            ft.y += ft.vy;
+            ft.vy *= 0.96;
+            ft.life -= 0.015;
+            if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+        }
+    }
+
+    renderRanksModal(limit = 100) {
+        const list = document.getElementById('ranksList');
+        const summary = document.getElementById('ranksSummary');
+        const btnMore = document.getElementById('btnLoadMoreRanks');
+        if (!list) return;
+
+        this.ranksShownCount = limit;
+        const totalPlayers = 2000;
+        const prefixes = ['Crypto', 'Block', 'Neon', 'Ton', 'Star', 'Blast', 'Nova', 'Apex', 'Zen', 'Hyper'];
+        const suffixes = ['Ace', 'King', 'Pro', 'Ninja', 'Master', 'Wolf', 'Hero', 'Wizard', 'X', 'Bot'];
+        const rows = [];
+        let playerRank = totalPlayers;
+
+        for (let i = 1; i <= totalPlayers; i++) {
+            const scoreVal = Math.max(100, Math.round(28500 - (i - 1) * 14.2));
+            if (this.bestScore >= scoreVal && playerRank === totalPlayers) {
+                playerRank = i;
+            }
+            if (i <= limit) {
+                const nameStr = `${prefixes[i % prefixes.length]}${suffixes[(i * 3) % suffixes.length]}_${i}`;
+                rows.push(`<div class="tab-item"><div><div class="tab-item-title">#${i.toLocaleString()} ${nameStr}</div><div class="tab-item-sub">Global Player</div></div><strong>${scoreVal.toLocaleString()}</strong></div>`);
+            }
+        }
+
+        if (summary) summary.textContent = `Showing ${limit.toLocaleString()} of 2,000 Players • Your Rank: #${playerRank.toLocaleString()}`;
+        list.innerHTML = `<div class="tab-item" style="border-color:rgba(0,229,255,0.5);background:rgba(0,229,255,0.08);"><div><div class="tab-item-title">#${playerRank.toLocaleString()} You</div><div class="tab-item-sub">Your Live Rank</div></div><strong style="color:var(--accent-gold);">${this.bestScore.toLocaleString()}</strong></div>` + rows.join('');
+        if (btnMore) {
+            btnMore.style.display = limit >= totalPlayers ? 'none' : 'block';
+            btnMore.textContent = `LOAD MORE (${limit.toLocaleString()} / 2,000)`;
+        }
+    }
+
+    drawGlossyTile(ctx, x, y, size, colorKey, alpha = 1, scale = 1, flash = 0, special = 'none') {
+        const theme = this.getCurrentTheme();
+        const pal = theme.palette[colorKey] || theme.palette.cyan;
+        const pad = Math.max(1.5, size * 0.055);
+        const s = (size - pad * 2) * scale;
+        const cx = x + size / 2;
+        const cy = y + size / 2;
+        const left = cx - s / 2;
+        const top = cy - s / 2;
+        const radius = Math.max(4, s * 0.22);
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetY = 3;
+
+        const grad = ctx.createLinearGradient(left, top, left + s, top + s);
+        grad.addColorStop(0, pal.light);
+        grad.addColorStop(0.35, pal.main);
+        grad.addColorStop(1, pal.dark);
+
+        ctx.fillStyle = grad;
+        this.roundRect(ctx, left, top, s, s, radius);
+        ctx.fill();
+
+        ctx.shadowColor = 'transparent';
+
+        if (theme.name === 'WOOD') {
+            ctx.strokeStyle = 'rgba(62, 39, 35, 0.16)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(left + 3, top + s * 0.32);
+            ctx.lineTo(left + s - 3, top + s * 0.32);
+            ctx.moveTo(left + 3, top + s * 0.68);
+            ctx.lineTo(left + s - 3, top + s * 0.68);
+            ctx.stroke();
+        } else {
+            const glossGrad = ctx.createLinearGradient(left, top, left, top + s * 0.55);
+            glossGrad.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
+            glossGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+            ctx.fillStyle = glossGrad;
+            this.roundRect(ctx, left + 1.5, top + 1.5, s - 3, s * 0.5, radius * 0.8);
+            ctx.fill();
+        }
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.lineWidth = 1.2;
+        this.roundRect(ctx, left + 0.8, top + 0.8, s - 1.6, s - 1.6, radius);
+        ctx.stroke();
+
+        if (colorKey === 'bomb') {
+            const pulse = 0.85 + Math.sin(this.animClock * 3) * 0.15;
+            ctx.fillStyle = '#fff59d';
+            ctx.beginPath();
+            ctx.arc(cx, cy, s * 0.24 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ff3d00';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        } else if (special === 'laser') {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            const arm = s * 0.28;
+            ctx.beginPath();
+            ctx.moveTo(cx - arm, cy);
+            ctx.lineTo(cx + arm, cy);
+            ctx.moveTo(cx, cy - arm);
+            ctx.lineTo(cx, cy + arm);
+            ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(cx, cy, s * 0.11, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (special === 'gem2x') {
+            ctx.fillStyle = '#ffd600';
+            ctx.strokeStyle = '#4a148c';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - s * 0.3);
+            ctx.lineTo(cx + s * 0.3, cy);
+            ctx.lineTo(cx, cy + s * 0.3);
+            ctx.lineTo(cx - s * 0.3, cy);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        if (flash > 0) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${flash})`;
+            this.roundRect(ctx, left, top, s, s, radius);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+    }
+
+    render() {
+        const ctx = this.ctx;
+        const theme = this.getCurrentTheme();
+        const { width, height, boardX, boardY, boardSize, cellSize, trayY, trayHeight, holdRect } = this.layout;
+
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.save();
+        if (this.shakeTime > 0) {
+            const mag = (this.shakeTime / 240) * this.shakeIntensity;
+            ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+
+        ctx.save();
+        ctx.fillStyle = theme.boardBg;
+        let borderCol = theme.boardBorder;
+        let lineW = 2;
+
+        if (this.overdriveTurnsLeft > 0) {
+            borderCol = '#ffd600';
+            lineW = 3.2;
+            ctx.shadowColor = 'rgba(255, 214, 0, 0.55)';
+            ctx.shadowBlur = 26;
+        } else if (this.validMovesCount <= 3 && !this.gameOver) {
+            const warnAlpha = 0.45 + Math.sin(this.animClock * 2.5) * 0.35;
+            borderCol = `rgba(255, 61, 129, ${warnAlpha})`;
+            lineW = 3;
+            ctx.shadowColor = 'rgba(255, 61, 129, 0.4)';
+            ctx.shadowBlur = 22;
+        } else {
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+            ctx.shadowBlur = 24;
+        }
+
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = lineW;
+        this.roundRect(ctx, boardX - 6, boardY - 6, boardSize + 12, boardSize + 12, 18);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        for (let r = 0; r < this.GRID_SIZE; r++) {
+            for (let c = 0; c < this.GRID_SIZE; c++) {
+                const cx = boardX + c * cellSize;
+                const cy = boardY + r * cellSize;
+                const pad = Math.max(1.8, cellSize * 0.065);
+                ctx.fillStyle = ((r + c) % 2 === 0) ? theme.slotEven : theme.slotOdd;
+                this.roundRect(ctx, cx + pad, cy + pad, cellSize - pad * 2, cellSize - pad * 2, 6);
+                ctx.fill();
+            }
+        }
+
+        if (this.idleTimeMs > 5500 && this.hintPlacement && this.draggingIndex === -1 && !this.gameOver) {
+            const { matrix, r: hr, c: hc } = this.hintPlacement;
+            const pulseAlpha = 0.16 + Math.sin(this.animClock * 2) * 0.1;
+            for (let r = 0; r < matrix.length; r++) {
+                for (let c = 0; c < matrix[r].length; c++) {
+                    if (!matrix[r][c]) continue;
+                    const gx = boardX + (hc + c) * cellSize;
+                    const gy = boardY + (hr + r) * cellSize;
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(0, 229, 255, ${pulseAlpha + 0.35})`;
+                    ctx.fillStyle = `rgba(0, 229, 255, ${pulseAlpha})`;
+                    ctx.lineWidth = 2;
+                    this.roundRect(ctx, gx + 3, gy + 3, cellSize - 6, cellSize - 6, 7);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        }
+
+        for (let r = 0; r < this.GRID_SIZE; r++) {
+            for (let c = 0; c < this.GRID_SIZE; c++) {
+                const cellObj = this.grid[r][c];
+                if (!cellObj) continue;
+                const vis = this.cellVisuals[r][c];
+                const cx = boardX + c * cellSize;
+                const cy = boardY + r * cellSize + vis.offsetY;
+                this.drawGlossyTile(ctx, cx, cy, cellSize, cellObj.color, 1, vis.scale, vis.flash, cellObj.special);
+            }
+        }
+
+        if (this.hoverPreview && this.draggingIndex !== -1) {
+            const { r: startR, c: startC, clearRows, clearCols, bombCells, colorKey } = this.hoverPreview;
+            const piece = this.tray[this.draggingIndex];
+            const pal = theme.palette[colorKey] || theme.palette.cyan;
+
+            if (clearRows.length > 0 || clearCols.length > 0) {
+                ctx.save();
+                ctx.fillStyle = pal.glow;
+                ctx.shadowColor = pal.main;
+                ctx.shadowBlur = 16;
+                clearRows.forEach(r => {
+                    this.roundRect(ctx, boardX + 2, boardY + r * cellSize + 2, boardSize - 4, cellSize - 4, 8);
+                    ctx.fill();
+                });
+                clearCols.forEach(c => {
+                    this.roundRect(ctx, boardX + c * cellSize + 2, boardY + 2, cellSize - 4, boardSize - 4, 8);
+                    ctx.fill();
+                });
+                ctx.restore();
+            }
+
+            if (bombCells && bombCells.length > 0) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(255, 87, 34, 0.32)';
+                ctx.strokeStyle = '#ff7043';
+                ctx.lineWidth = 1.5;
+                bombCells.forEach(({ r, c }) => {
+                    this.roundRect(ctx, boardX + c * cellSize + 2, boardY + r * cellSize + 2, cellSize - 4, cellSize - 4, 7);
+                    ctx.fill();
+                    ctx.stroke();
+                });
+                ctx.restore();
+            }
+
+            if (piece) {
+                for (let r = 0; r < piece.matrix.length; r++) {
+                    for (let c = 0; c < piece.matrix[r].length; c++) {
+                        if (!piece.matrix[r][c]) continue;
+                        const gx = boardX + (startC + c) * cellSize;
+                        const gy = boardY + (startR + r) * cellSize;
+                        const isLaser = piece.laserCell && piece.laserCell.r === r && piece.laserCell.c === c;
+                        this.drawGlossyTile(ctx, gx, gy, cellSize, colorKey, 0.45, 0.96, 0, isLaser ? 'laser' : 'none');
+                    }
+                }
+            }
+        }
+
+        ctx.save();
+        ctx.fillStyle = theme.trayBg;
+        ctx.strokeStyle = this.holdUsedThisTurn ? 'rgba(255,255,255,0.08)' : theme.boardBorder;
+        ctx.lineWidth = 1.5;
+        this.roundRect(ctx, holdRect.x, holdRect.y, holdRect.w, holdRect.h, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = this.holdUsedThisTurn ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.65)';
+        ctx.font = "700 10px 'Orbitron', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.fillText('HOLD (C)', holdRect.x + holdRect.w / 2, holdRect.y + 14);
+
+        if (this.holdPiece) {
+            this.renderMiniPieceAt(
+                ctx,
+                this.holdPiece,
+                holdRect.x + holdRect.w / 2,
+                holdRect.y + holdRect.h * 0.56,
+                0.42,
+                this.holdUsedThisTurn ? 0.45 : 1
+            );
+        }
+
+        const trayDockX = holdRect.x + holdRect.w + 6;
+        const trayDockW = (boardSize + 12) - holdRect.w - 6;
+        ctx.fillStyle = theme.trayBg;
+        ctx.strokeStyle = theme.boardBorder;
+        this.roundRect(ctx, trayDockX, trayY, trayDockW, trayHeight, 16);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        for (let i = 0; i < 3; i++) {
+            if (i === this.draggingIndex) continue;
+            this.renderTrayPiece(ctx, this.tray[i]);
+        }
+        if (this.draggingIndex !== -1) {
+            this.renderTrayPiece(ctx, this.tray[this.draggingIndex]);
+        }
+
+        this.laserBeams.forEach(lb => {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, lb.life);
+            ctx.fillStyle = '#00e5ff';
+            ctx.shadowColor = '#00e5ff';
+            ctx.shadowBlur = 18;
+            const beamThick = cellSize * 0.45 * lb.life;
+            ctx.fillRect(boardX, lb.y - beamThick / 2, boardSize, beamThick);
+            ctx.fillRect(lb.x - beamThick / 2, boardY, beamThick, boardSize);
+            ctx.restore();
+        });
+
+        this.shockwaves.forEach(sw => {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+            ctx.strokeStyle = sw.color;
+            ctx.globalAlpha = Math.max(0, sw.alpha);
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.restore();
+        });
+
+        this.particles.forEach(pt => {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, pt.life);
+            ctx.fillStyle = pt.color;
+            ctx.shadowColor = pt.color;
+            ctx.shadowBlur = 8;
+            this.roundRect(ctx, pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size, 2);
+            ctx.fill();
+            ctx.restore();
+        });
+
+        this.floatingTexts.forEach(ft => {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+            ctx.font = `900 ${Math.round(19 * ft.scale)}px 'Orbitron', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        });
+
+        ctx.restore();
+    }
+
+    canPieceFitAnywhere(matrix) {
+        let testMat = matrix;
+        for (let rot = 0; rot < 4; rot++) {
+            for (let r = 0; r < this.GRID_SIZE; r++) {
+                for (let c = 0; c < this.GRID_SIZE; c++) {
+                    if (this.canPlace(testMat, r, c)) return true;
+                }
+            }
+            testMat = rotateMatrixCW(testMat);
+        }
+        return false;
+    }
+
+    renderTrayPiece(ctx, piece) {
+        if (!piece) return;
+        const playable = this.canPieceFitAnywhere(piece.matrix);
+        this.renderMiniPieceAt(ctx, piece, piece.x, piece.y, piece.scale, playable ? 1 : 0.34);
+    }
+
+    renderMiniPieceAt(ctx, piece, centerX, centerY, scale, alpha) {
+        const rows = piece.matrix.length;
+        const cols = piece.matrix[0].length;
+        const tileSize = this.layout.cellSize * scale;
+        const startX = centerX - (cols * tileSize) / 2;
+        const startY = centerY - (rows * tileSize) / 2;
+
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                if (!piece.matrix[r][c]) continue;
+                const isLaser = piece.laserCell && piece.laserCell.r === r && piece.laserCell.c === c;
+                this.drawGlossyTile(
+                    ctx,
+                    startX + c * tileSize,
+                    startY + r * tileSize,
+                    tileSize,
+                    piece.color,
+                    alpha,
+                    1,
+                    0,
+                    isLaser ? 'laser' : 'none'
+                );
+            }
+        }
+    }
+
+    loop(timestamp) {
+        const dt = Math.min(50, timestamp - this.lastFrameTime);
+        this.lastFrameTime = timestamp;
+
+        this.update(dt);
+        this.render();
+
+        requestAnimationFrame((t) => this.loop(t));
+    }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    window.tetriBlast = new TetriBlastGame();
+});
+</script>
+</body>
+</html>
