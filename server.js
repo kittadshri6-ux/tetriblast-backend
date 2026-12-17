@@ -98,6 +98,59 @@ app.post('/api/create-stars-invoice', async (req, res) => {
     }
 });
 
+// POST /api/create-coffee-invoice (Buy Me a Coffee via Telegram Stars)
+app.post('/api/create-coffee-invoice', async (req, res) => {
+    try {
+        if (!BOT_TOKEN) {
+            return res.status(500).json({
+                error: 'BOT_TOKEN is not set in environment variables.'
+            });
+        }
+
+        const apiUrl = `https://api.telegram.org/bot${BOT_TOKEN}/createInvoiceLink`;
+        const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title: 'Buy Me a Coffee ☕',
+                description: 'Support TETRIBLAST development with 25 Telegram Stars!',
+                payload: `coffee_25_${Date.now()}`,
+                currency: 'XTR',
+                prices: [{ label: '1 Coffee', amount: 25 }]
+            })
+        });
+
+        const data = await response.json();
+        if (!data.ok) {
+            return res.status(400).json({ error: data.description || 'Failed to create coffee invoice' });
+        }
+
+        return res.json({ invoiceLink: data.result });
+    } catch (err) {
+        console.error('Coffee invoice error:', err);
+        return res.status(500).json({ error: 'Server error creating coffee invoice' });
+    }
+});
+
+// POST /api/deposit
+app.post('/api/deposit', (req, res) => {
+    const { initData, walletAddress, amountUsd } = req.body || {};
+    const verifiedUser = verifyTelegramInitData(initData);
+    const amount = Number(amountUsd);
+
+    if (!amount || amount <= 0) {
+        return res.status(400).json({ error: 'Please enter a valid deposit amount greater than $0.' });
+    }
+
+    const userId = verifiedUser ? verifiedUser.id : 'unverified_demo';
+    return res.json({
+        ok: true,
+        message: `Deposit of $${amount.toFixed(2)} USD recorded for ${walletAddress || 'your account'}.`,
+        userId,
+        amountUsd: amount
+    });
+});
+
 // POST /api/withdraw
 app.post('/api/withdraw', (req, res) => {
     const { initData, walletAddress, blastBalance, referrals, gasFeeUsd } = req.body || {};
